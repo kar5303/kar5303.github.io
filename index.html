@@ -1,400 +1,110 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8"> 
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sean王秋雄</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 0;
-            background-color: #f4f4f4;
-            color: #333;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
-        header {
-            background-color: #333;
-            color: #fff;
-            padding: 8px 0;
-            text-align: center;
-            font-size: 20px; /* 修改字體大小 */
-        }
-        @media (max-width: 600px) {
-            header {
-                padding: 5px 0; /* 小型螢幕下進一步縮小字體大小 */
-                font-size: 16px; /* 在小型螢幕下減小字體大小 */
-            }
-        }
-        nav {
-            position: relative;
-            display: flex;
-            justify-content: flex-end; /* 讓所有直接子元素靠右排列 */
-            align-items: center; /* 垂直方向上居中對齊 */
-            background-color: #333;
-            position: relative;
-        }
-        nav img {
-            position: absolute;
-            left: 50%;
-            transform: translateX(-50%); /* LOGO 水平居中 */
-            width: 100px;
-            height: auto;
-        }
-        nav input[type="checkbox"] {
-            display: none;
-        }
-        nav .menu-icon {
-            font-size: 24px;
-            color: #fff;
-            cursor: pointer;
-            padding: 14px;
-            text-align: center;
-        }
-        nav .menu {
-            display: none;
-            position: absolute;
-            top: 60px; /* Adjust based on header height */
-            Left: 0; /* 將菜單左對齊 */
-            background-color: #444;
-            width: 100%;
-            text-align: center;
-        }
-        nav .menu a {
-            display: block;
-            padding: 14px 0;
-            color: #fff;
-            text-decoration: none;
-        }
-        nav .menu a:hover {
-            background-color: #555;
-        }
-        nav input[type="checkbox"]:checked ~ .menu {
-            display: block;
-        }
-        nav a {
-            color: #fff;
-            padding: 14px 10px; /* 調整填充 */
-            text-decoration: none;
-            text-align: center;
-            white-space: nowrap; /* 確保文本不換行 */
-        }
-        nav a:hover {
-            background-color: #555;
-        }
-        .container {
-            width: 80%;
-            max-width: 900px; /* 加上這一行限制最大寬度 */
-            margin: 10px auto;
-            padding: 20px;
-            background-color: #fff;
-            box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
-            border-radius: 10px; /* 添加圓角 */
-            padding-bottom: 100px;
-            flex: 1;
-        }
-        .section {
-            margin-bottom: 20px;
-        }
-        .section h2 {
-            border-bottom: 2px solid #333;
-            padding-bottom: 10px;
-        }
-        .profile {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            margin-bottom: 20px;
-        }
-        .profile img {
-            width: 220px; /* 調整照片寬度 */
-            height: auto; /* 保持縱橫比 */
-            margin-bottom: 15px;
-        }
-        @media (max-width: 600px) {
-            .profile img {
-                width: 180px; /* 小屏幕上的寬度 */
-            }
-        }
-        .profile-info {
-            text-align: center;
-            margin-bottom: 15px;
-        }
-        .profile-info p {
-            font-size: 15px;
-            margin-top: 0;
-            margin-bottom: 0;
-        }
-        .profile-description {
-            text-align: left;
-            width: 100%;
-            max-width: 600px; /* 設置最大寬度 */
-        }
-        .profile-description p {
-            margin: 0 0 10px; /* 增加段落間距 */
-            text-align: justify; /* 使文本兩端對齊 */
-        }
-        .portfolio-item {
-            margin-bottom: 10px; /* 增加項目間距 */
-        }
-        .portfolio-item h3 {
-            margin: 0;
-            font-weight: bold;
-        }
-        .portfolio-item p {
-            margin: 0;
-            font-style: italic;
-            color: #555;
-        }
-        .profile-info em {
-            font-style: italic;
-            color: #555;
-        }
-        .profile-info p {
-            font-style: italic; /* 將文字設置為斜體 */
-            color: #555; /* 調整顏色以匹配其他文字 */
-        }
-        .profile {
-            margin-bottom: 10px; /* 調整照片底部的距離 */
-        }
-
-        .profile-info {
-            margin-top: 0px; /* 調整照片下名字的頂部距離 */
-        }
-         /* 時間軸樣式 */
-        .timeline {
-            position: relative;
-            margin-left: 6px;
-            padding-left: 18px;
-            
-        }
-        .timeline-item {
-            position: relative;
-            margin-bottom: 20px;
-            padding-left: 20px;
-        }
-        .timeline::before {
-            content: '';
-            position: absolute;
-            top: 8px; /*  從第一個圓點垂直中心開始 */
-            bottom: 0;
-            left: 10;
-            width: 2px;
-            background-color: #000;
-        }
-        .timeline-item::before {
-            content: '';
-            position: absolute;
-            top: 4px; /* 控制圓點與文字上下對齊 */
-            left: -7px; /* 控制圓點跟線的水平對齊，讓它貼在線上 */
-            width: 15px;
-            height: 15px;
-            background-color: #000; 
-            border-radius: 50%;
-            box-sizing: border-box;
-        }
-        .timeline-item h3 {
-            margin-bottom: 4px; /* 縮小學歷標題和下面內容距離 */
-        }
-        .timeline-item p {
-            margin-top: 2px;   /* 縮小段落上方間距 */
-            margin-bottom: 2px; /* 縮小段落下方間距（例如年分與敘述間） */
-        }
-
-
-
-        footer {
-            background-color: #333;
-            color: #fff;
-            text-align: center;
-            padding: 10px 0;
-            position: relative;
-            width: 100%;
-            bottom: 0;
-        }
-        .portfolio-item a {
-            text-decoration: none; /* 移除超連結的默認下劃線 */
-            color: inherit; /* 繼承父元素的顏色 */
-        }
-        .portfolio-item a:hover {
-            text-decoration: underline; /* 懸停時顯示下劃線 */
-        }
-        /* 返回頂部按鈕樣式 */
-        #back-to-top-container {
-            display: none;
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            z-index: 1000;
-        }
-        #back-to-top {
-            background-color: #444;
-            color: #fff;
-            font-weight: bold;
-            padding: 10px 20px;
-            text-decoration: none;
-            border: 2px solid #444;
-            border-radius: 30px; /* 圓角效果 */
-            cursor: pointer;
-            transition: transform 0.2s ease, box-shadow 0.2s ease; /* 動畫過渡 */
-        }
-        #back-to-top:hover {
-            transform: scale(1.05) translateY(-3px); /* 放大並微微上移 */
-            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3); /* 增加陰影作為回饋 */
-        }
-    </style>
-    
-</head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sean王秋雄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.cv{display:grid;padding-bottom:0;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:clamp(32px,6vw,96px);padding-top:clamp(40px,6vw,88px)}
+.cv-side{position:sticky;top:112px;align-self:start}
+.cv-side .photo{aspect-ratio:1;border-radius:50%;max-width:220px;box-shadow:none;border:1px solid var(--line)}
+.cv-side .name{font-family:var(--serif);font-size:30px;font-weight:600;margin-top:24px}
+.cv-side .role{color:var(--mute);font-size:14px;letter-spacing:.04em}
+.cv-side h3{font-size:13px;color:var(--mute);font-weight:500;letter-spacing:.1em;margin:28px 0 10px}
+.cv-row{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:24px;padding-block:36px;border-top:1px solid var(--line)}
+.cv-row:first-child{border-top:0;padding-top:0}
+.cv-row>h2{font-family:var(--serif);font-size:22px;font-weight:600;letter-spacing:.06em}
+.bio p{text-wrap:pretty;margin:0;color:var(--mute);font-size:15px;line-height:1.8}.bio p:last-child{margin:0}
+.edu-sec{padding-top:clamp(20px,3vw,36px)}
+.stats{display:flex;flex-wrap:wrap;gap:12px 40px;margin:22px 0 0;padding-top:18px;border-top:1px dashed var(--line)}
+.stats div{display:flex;align-items:baseline;gap:8px}
+.stats dt{font-family:var(--serif);font-size:26px;font-weight:600;color:var(--ink);line-height:1}
+.stats dd{margin:0;font-size:13px;color:var(--mute);letter-spacing:.04em}
+.bio .lead{font-size:17px;line-height:1.8;color:#1d2024;margin-bottom:6px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:16px 0;border-bottom:1px solid var(--line)}
+.list li:first-child{padding-top:0}
+.list h3{font-size:17px;font-weight:600}.list p{margin:0;color:var(--mute);font-size:14px}
+.list .lk{all:unset;cursor:pointer;font-size:14px;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--ink);padding-bottom:1px;white-space:nowrap}
+.edu li{grid-template-columns:150px minmax(0,1fr)}
+.honors li{grid-template-columns:150px minmax(0,1fr) auto;padding:12px 0}
+.honors h3{font-size:15px;font-weight:500}
+.honors .yr,.edu .yr{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+@media(max-width:1199px) and (min-width:901px){.cv{grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:48px}.cv-row{grid-template-columns:1fr;gap:16px}.cv-side .role{font-size:13px;letter-spacing:0}}
+@media(max-width:900px){.cv{grid-template-columns:1fr}.cv-side{position:static;text-align:center}.cv-side .photo{margin:0 auto}.cv-side .chips{justify-content:center}}
+.more{display:none}
+@media(max-width:600px){.honors li{grid-template-columns:minmax(0,1fr) auto;gap:0 16px;padding:10px 0}.honors .yr{font-size:12px}
+#honors:not(.open) li:nth-child(n+4){display:none}
+.more{all:unset;box-sizing:border-box;display:block;width:100%;text-align:center;cursor:pointer;margin-top:4px;padding:12px 0;font-size:14px;color:var(--mute);border-bottom:1px solid var(--line)}
+.more:focus-visible{outline:2px solid #6b9be0}.honors .yr{grid-column:1/-1}.cv-row{grid-template-columns:1fr;gap:14px}.edu li{grid-template-columns:1fr;gap:2px}}
+</style></head>
 <body>
-    <nav>
-        <img src="LOGO.png" alt="Your Logo">
-        <input type="checkbox" id="menu-toggle">
-        <label for="menu-toggle" class="menu-icon">&#9776;</label>
-        <div class="menu">
-            <a href="index.html">個人簡介</a>
-            <a href="experience.html">合作經歷</a>
-            <a href="works.html">作品集</a>
-            <a href="contact.html">聯繫方式</a>
-            <!-- 根據需要添加更多頁面的連結 -->
-        </div>   
+<header class="topbar">
+  <div class="wrap">
+    <nav class="nav nav-l"><a href="index.html">個人簡介</a><a href="experience.html">合作經歷</a></nav>
+    <a class="brand" href="index.html" aria-label="回首頁"><img src="LOGO.png" alt="Sean Logo"></a>
+    <nav class="nav nav-r"><a href="works.html">作品集</a><a href="contact.html">聯繫方式</a></nav>
+    <input type="checkbox" id="menu-toggle">
+    <label for="menu-toggle" class="menu-icon" aria-label="選單"><i></i><i></i><i></i></label>
+    <nav class="nav nav-m">
+      <a href="index.html">個人簡介</a>
+      <a href="experience.html">合作經歷</a>
+      <a href="works.html">作品集</a>
+      <a href="contact.html">聯繫方式</a>
     </nav>
-    <div class="container">
-        <section id="about" class="section">
-            <h2>個人簡介</h2>
-            <div class="profile">
-                <img src="Sean.JPG" alt="個人照片">
-                <div class="profile-info">
-                    <p>Sean 王秋雄</p>
-                </div>
-                <div class="profile-description">
-                    <p>我是Sean，一位喜愛有限元素分析的人，對於製造產品和探索新技術充滿熱情。在學術生涯中設計出與環保相關發展的紙拖鞋。並於攻讀研究所期間，曾與愛之味及鴻茂熱水器合作，深入研究瓶型碰撞分析、結構設計和流固耦合分析等技術。</p>
-                </div>
-            </div>
-        </section>
-        <section id="portfolio" class="section">
-            <h2>研討會經歷</h2>
-            <div class="portfolio-item">
-                <ul>
-                <h3><a href="#" onclick="showPDF('https://drive.google.com/file/d/1w1D0kJPgF3QRS6ncinS1cAFc_-U65ME7/preview'); return false;">電子烤盤鐵架落摔強度分析 PDF</a></h3>
-                <p>士盟科技2022SIMULIA</p>
-                <!-- 放置 PDF 的 iframe（初始不顯示） -->
-            <div id="pdf-viewer" style="display: none; margin-top: 20px;">
-                <button onclick="closePDF()" style="margin-bottom: 10px; padding: 8px 16px; background-color: #444; color: white; border: none; border-radius: 5px; cursor: pointer;">關閉 PDF</button>
-                <iframe id="pdf-frame" width="100%" height="600px" style="border: none;"></iframe>
-            </div>
+  </div>
+</header>
+<main><div class="wrap cv">
+<aside class="cv-side">
+  <div class="photo"><img src="Sean.JPG" alt="個人照片"></div>
+  <div class="name">Sean 王秋雄</div><div class="role">CAE Engineer · Finite Element Analysis</div>
+  <h3>專長</h3><ul class="chips"><li>Ansys</li><li>PrePoMax</li><li>Abaqus</li><li>Comsol</li><li>SolidWorks</li><li>Inventor</li><li>AutoCAD</li></ul>
+  <h3>證照</h3><ul class="plain"><li>CAD電腦輔助機械設計製圖丙級</li><li>3D電腦輔助機械製圖丙級</li></ul>
+</aside>
+<div>
+  <section class="cv-row reveal"><h2>個人簡介</h2><div class="bio"><p class="lead">CAE 工程師，專注於機台結構分析與模態評估。</p>
+<p>擅長建立有限元素模型，並結合實際加工案例驗證模擬結果。<br>目前投入以 AI 串接 CAE 軟體，推動分析流程自動化。<br>碩士畢業於虎尾科大機械設計工程系，曾與愛之味、鴻茂進行產學合作。</p>
+<dl class="stats"><div><dt>3</dt><dd>產學合作</dd></div><div><dt>3</dt><dd>研討會發表</dd></div><div><dt>5</dt><dd>學業成績全班第一名</dd></div></dl></div></section>
+  <section class="cv-row reveal"><h2>研討會經歷</h2><ul class="list"><li><div><h3>電子烤盤鐵架落摔強度分析</h3><p>士盟科技2022SIMULIA</p></div><a class="lk" href="https://drive.google.com/file/d/1w1D0kJPgF3QRS6ncinS1cAFc_-U65ME7/preview" data-pdf="https://drive.google.com/file/d/1w1D0kJPgF3QRS6ncinS1cAFc_-U65ME7/preview" data-title="電子烤盤鐵架落摔強度分析">預覽 PDF</a></li><li><div><h3>桁架結構耐震與拓樸設計</h3><p>士盟科技2021SIMULIA</p></div><a class="lk" href="https://drive.google.com/file/d/1g9CdDxnJq4Vlub2f3eyjJ1gife4Ue9O3/preview" data-pdf="https://drive.google.com/file/d/1g9CdDxnJq4Vlub2f3eyjJ1gife4Ue9O3/preview" data-title="桁架結構耐震與拓樸設計">預覽 PDF</a></li><li><div><h3>車道偏移警示系統</h3><p>成功大學2021CSME</p></div><a class="lk" href="https://drive.google.com/file/d/1pZASSQl0nCPCY9hcv5ZbUrBNXUVAO8kC/preview" data-pdf="https://drive.google.com/file/d/1pZASSQl0nCPCY9hcv5ZbUrBNXUVAO8kC/preview" data-title="車道偏移警示系統">預覽 PDF</a></li></ul></section>
+  <section class="cv-row reveal"><h2>獲獎紀錄</h2><ul class="list honors" id="honors"><li><span class="yr">109學年度 畢業</span><h3>智育優良獎</h3><button class="lk" type="button" data-group="awards" data-full="award-grad.jpg" data-cap="109學年度 畢業｜智育優良獎">獎狀</button></li><li><span class="yr">109學年度 第1學期</span><h3>學業成績全班第一名</h3><button class="lk" type="button" data-group="awards" data-full="award-109-1.jpg" data-cap="109學年度 第1學期｜學業成績全班第一名">獎狀</button></li><li><span class="yr">108學年度 第2學期</span><h3>學業成績全班第一名</h3><button class="lk" type="button" data-group="awards" data-full="award-108-2.jpg" data-cap="108學年度 第2學期｜學業成績全班第一名">獎狀</button></li><li><span class="yr">108學年度 第1學期</span><h3>學業成績全班第三名</h3><button class="lk" type="button" data-group="awards" data-full="award-108-1.jpg" data-cap="108學年度 第1學期｜學業成績全班第三名">獎狀</button></li><li><span class="yr">107學年度 第2學期</span><h3>學業成績全班第一名</h3><button class="lk" type="button" data-group="awards" data-full="award-107-2.jpg" data-cap="107學年度 第2學期｜學業成績全班第一名">獎狀</button></li><li><span class="yr">107學年度 第1學期</span><h3>學業成績全班第一名</h3><button class="lk" type="button" data-group="awards" data-full="award-107-1.jpg" data-cap="107學年度 第1學期｜學業成績全班第一名">獎狀</button></li><li><span class="yr">106學年度 第2學期</span><h3>學業成績全班第二名</h3><button class="lk" type="button" data-group="awards" data-full="award-106-2.jpg" data-cap="106學年度 第2學期｜學業成績全班第二名">獎狀</button></li><li><span class="yr">106學年度 第1學期</span><h3>學業成績全班第一名</h3><button class="lk" type="button" data-group="awards" data-full="award-106-1.jpg" data-cap="106學年度 第1學期｜學業成績全班第一名">獎狀</button></li></ul><button class="more" type="button" aria-controls="honors" aria-expanded="false">顯示全部 8 項 ▾</button></section>
+</div>
+</div>
+<section class="section edu-sec">
+  <div class="wrap">
+    <div class="head"><h2>學歷</h2></div>
+    <ol class="timeline reveal">
+      <li><span class="yr">2021年 - 2023年</span><h3>碩士學歷</h3><p>國立虎尾科技大學 機械設計工程系</p><button class="tr-link" type="button" data-group="tr-m" data-full="transcript-master.jpg" data-cap="碩士班 歷年成績表">成績單</button></li>
+      <li><span class="yr">2017年 - 2021年</span><h3>大學學歷</h3><p>國立虎尾科技大學 機械設計工程系</p><button class="tr-link" type="button" data-group="tr-b" data-full="transcript-bachelor.jpg" data-cap="四技部 歷年成績表">成績單</button></li>
+      <li><span class="yr">2014年 - 2017年</span><h3>高中學歷</h3><p>國立嘉義高工 機械製圖科</p></li>
+    </ol>
+  </div>
+</section>
+</main>
 
-                </ul>
-            </div>
-            <div class="portfolio-item">
-                <ul>
-                <h3><a href="#" onclick="showPDF('https://drive.google.com/file/d/1g9CdDxnJq4Vlub2f3eyjJ1gife4Ue9O3/preview'); return false;">桁架結構耐震與拓樸設計 PDF</a></h3>
-                <p>士盟科技2021SIMULIA</p>
-                <!-- 放置 PDF 的 iframe（初始不顯示） -->
-            <div id="pdf-viewer" style="display: none; margin-top: 20px;">
-                <button onclick="closePDF()" style="margin-bottom: 10px; padding: 8px 16px; background-color: #444; color: white; border: none; border-radius: 5px; cursor: pointer;">關閉 PDF</button>
-                <iframe id="pdf-frame" width="100%" height="600px" style="border: none;"></iframe>
-            </div>
-                </ul>
-            </div>
-            <div class="portfolio-item">
-                <ul>
-                <h3><a href="#" onclick="showPDF('https://drive.google.com/file/d/1pZASSQl0nCPCY9hcv5ZbUrBNXUVAO8kC/preview'); return false;">車道偏移警示系統 PDF</a></h3>
-                <p>成功大學2021CSME</p>
-                <!-- 放置 PDF 的 iframe（初始不顯示） -->
-            <div id="pdf-viewer" style="display: none; margin-top: 20px;">
-                <button onclick="closePDF()" style="margin-bottom: 10px; padding: 8px 16px; background-color: #444; color: white; border: none; border-radius: 5px; cursor: pointer;">關閉 PDF</button>
-                <iframe id="pdf-frame" width="100%" height="600px" style="border: none;"></iframe>
-            </div>
-                </ul>
-            </div>
-    </section>
-       <section id="education" class="section">
-           <h2>學歷</h2>
-           <div class="timeline">
-               <div class="timeline-item">
-                <h3>碩士學歷</h3>
-                   <p>國立虎尾科技大學 機械設計工程系</p>
-                   <p>2021年 - 2023年</p>
-               </div>
-               <div class="timeline-item">
-                   <h3>大學學歷</h3>
-                   <p>國立虎尾科技大學 機械設計工程系</p>
-                   <p>2017年 - 2021年</p>
-               </div>
-               <div class="timeline-item">
-                   <h3>高中學歷</h3>
-                   <p>國立嘉義高工 機械製圖科</p>
-                   <p>2014年 - 2017年</p>
-                   </div>
-               </div>
-        </section>
-        <section id="skills" class="section">
-            <h2>專長</h2>
-            <ul>
-                <li>Ansys</li>
-                <li>Inventor</li>
-                <li>SolidWorks</li>
-                <li>Comsol</li>
-                <li>Abaqus CAE</li>
-            </ul>
-        </section>
-        <section id="certifications" class="section">
-            <h2>證照</h2>
-            <ul>
-                <li>CAD電腦輔助機械設計製圖丙級</li>
-                <li>3D電腦輔助機械製圖丙級</li>
-                <!-- 根據需要添加更多證照 -->
-            </ul>
-        </section>
-    </div>
-    <footer>
-        <div id="back-to-top-container">
-            <button id="back-to-top" onclick="scrollToTop()">回到頂部</button>
-        </div>    
-    </footer>
-
-    <script>
-        function scrollToTop() {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        window.onscroll = function() {
-            var btnContainer = document.getElementById("back-to-top-container");
-            if (document.body.scrollTop > 20 || document.documentElement.scrollTop > 20) {
-                btnContainer.style.display = "block";
-            } else {
-                btnContainer.style.display = "none";
-            }
-        };
-
-        document.addEventListener("DOMContentLoaded", function() {
-            window.onscroll();
-        });
-    </script>
-    <script>
-    function showPDF(pdfUrl) {
-        var iframe = document.getElementById("pdf-frame");
-        var viewer = document.getElementById("pdf-viewer");
-        iframe.src = pdfUrl;
-        viewer.style.display = "block";
-        window.scrollTo({
-            top: viewer.offsetTop - 20,
-            behavior: "smooth"
-        });
-    }
-    </script>
-    <script>
-    function closePDF() {
-        var iframe = document.getElementById("pdf-frame");
-        var viewer = document.getElementById("pdf-viewer");
-        iframe.src = "";
-        viewer.style.display = "none";
-    }
-    </script>
-
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="獎狀檢視">
+  <button class="lb-x" type="button" aria-label="關閉">✕</button>
+  <button class="lb-nav prev" type="button" aria-label="上一張">‹</button>
+  <figure><img alt=""><figcaption></figcaption></figure>
+  <button class="lb-nav next" type="button" aria-label="下一張">›</button>
+</div>
+<div class="modal" id="pdf-modal" role="dialog" aria-modal="true">
+  <div class="modal-bar">
+    <b></b>
+    <div class="btns"><a class="btn ext" href="#" target="_blank" rel="noopener">新分頁開啟</a><button class="btn close" type="button">關閉 PDF</button></div>
+  </div>
+  <iframe title="PDF 預覽"></iframe>
+</div>
+<footer>
+  <div class="wrap">
+    <img src="LOGO.png" alt="Sean Logo">
+    <span>© Sean 王秋雄 · Mechanical Design &amp; Finite Analysis</span>
+  </div>
+</footer>
+<button id="back-to-top" aria-label="回到頂部">↑</button>
+<script src="site.js"></script>
 </body>
 </html>
-
-
