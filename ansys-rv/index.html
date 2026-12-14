@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANSYS 隨機振動分析教材 · Sean王秋雄</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <nav class="nav nav-l"><a href="../index.html">個人簡介</a><a href="../experience.html">合作經歷</a></nav>
+    <a class="brand" href="../index.html" aria-label="回首頁"><img src="../LOGO.png" alt="Sean Logo"></a>
+    <nav class="nav nav-r"><a href="../works.html">作品集</a><a href="../contact.html">聯繫方式</a></nav>
+    <input type="checkbox" id="menu-toggle">
+    <label for="menu-toggle" class="menu-icon" aria-label="選單"><i></i><i></i><i></i></label>
+    <nav class="nav nav-m">
+      <a href="../index.html">個人簡介</a>
+      <a href="../experience.html">合作經歷</a>
+      <a href="../works.html">作品集</a>
+      <a href="../contact.html">聯繫方式</a>
+    </nav>
+  </div>
+</header>
+<style>
+.rv-intro { max-width: 860px; }
+.rv-acts { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 8px; }
+.rv-btn { display: inline-block; padding: 9px 16px; border-radius: 999px; border: 1px solid currentColor; text-decoration: none; font-weight: 600; }
+.rv-btn.main { background: #f5b041; border-color: #f5b041; color: #141c26; }
+.rv-list { display: grid; gap: 28px; margin-top: 24px; }
+.rv-ch { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 22px; align-items: center; }
+.rv-ch video { width: 100%; aspect-ratio: 16 / 9; background: #141c26; border-radius: 10px; display: block; }
+.rv-no { font-size: 13px; opacity: .7; } .rv-meta h3 { margin: 4px 0 6px; } .rv-meta p { margin: 0 0 12px; opacity: .85; }
+.rv-note { font-size: 13px; opacity: .7; margin-top: 28px; }
+@media (max-width: 760px) { .rv-ch { grid-template-columns: 1fr; } }
+</style>
+<main>
+<div class="wrap page-title"><h1>ANSYS 隨機振動分析：從零開始</h1></div>
+<section class="section"><div class="wrap">
+  <div class="rv-intro">
+    <p>五章有聲動畫課：先用三章弄懂隨機振動、PSD 與模態疊加的原理，再用兩章一步一步跟著 ANSYS Workbench 操作——建立模態、輸入 PSD、求解，讀懂 1σ／3σ 結果。影片已含中文字幕，可直接在本頁播放。</p>
+    <div class="rv-acts">
+      <a class="rv-btn main" href="web/">開啟互動課程</a>
+      <a class="rv-btn" href="ANSYS-random-vibration-handout.pdf">圖文講義 PDF</a>
+      <a class="rv-btn" href="ansys-random-vibration-all.zip" download>下載全部（離線版，約 65 MB）</a>
+    </div>
+  </div>
+  <div class="rv-list">
+  <article class="rv-ch">
+    <video controls preload="none" playsinline poster="video/ch01.jpg" src="video/ch01.mp4"></video>
+    <div class="rv-meta"><span class="rv-no">第 1 章</span><h3>什麼是隨機振動</h3><p>統計、RMS = 1σ、1σ／2σ／3σ 的機率</p>
+      <a class="rv-btn" href="web/ch01/">互動版（含配音與測驗）→</a></div>
+  </article>
+  <article class="rv-ch">
+    <video controls preload="none" playsinline poster="video/ch02.jpg" src="video/ch02.mp4"></video>
+    <div class="rv-meta"><span class="rv-no">第 2 章</span><h3>PSD 功率頻譜密度</h3><p>g²/Hz、Grms = √面積、dB/oct、PSD 轉折點表格</p>
+      <a class="rv-btn" href="web/ch02/">互動版（含配音與測驗）→</a></div>
+  </article>
+  <article class="rv-ch">
+    <video controls preload="none" playsinline poster="video/ch03.jpg" src="video/ch03.mp4"></video>
+    <div class="rv-meta"><span class="rv-no">第 3 章</span><h3>原理：模態疊加</h3><p>共振、Q = 1/(2ζ)、輸出 PSD = |H|² × 輸入、Miles 公式</p>
+      <a class="rv-btn" href="web/ch03/">互動版（含配音與測驗）→</a></div>
+  </article>
+  <article class="rv-ch">
+    <video controls preload="none" playsinline poster="video/ch04.jpg" src="video/ch04.mp4"></video>
+    <div class="rv-meta"><span class="rv-no">第 4 章</span><h3>ANSYS 操作（一）：建立模態分析</h3><p>Workbench 連結、材料、網格、Fixed Support、1.5 倍頻率、Stress/Strain</p>
+      <a class="rv-btn" href="web/ch04/">互動版（含配音與測驗）→</a></div>
+  </article>
+  <article class="rv-ch">
+    <video controls preload="none" playsinline poster="video/ch05.jpg" src="video/ch05.mp4"></video>
+    <div class="rv-meta"><span class="rv-no">第 5 章</span><h3>ANSYS 操作（二）：PSD、求解與結果</h3><p>阻尼、PSD G Acceleration、表格輸入、Scale Factor、Response PSD</p>
+      <a class="rv-btn" href="web/ch05/">互動版（含配音與測驗）→</a></div>
+  </article>
+  </div>
+  <p class="rv-note">ANSYS 畫面為依照 ANSYS 2024–2025 Mechanical 說明文件重繪的示意畫面，範例模型的結果數值為示意。以 Papermorph 製作，配音為離線 Kokoro 中文語音。</p>
+</div></section>
+</main>
+<footer>
+  <div class="wrap">
+    <img src="../LOGO.png" alt="Sean Logo">
+    <span>© Sean 王秋雄 · Mechanical Design &amp; Finite Analysis</span>
+  </div>
+</footer>
+<button id="back-to-top" aria-label="回到頂部">↑</button>
+<script src="../site.js"></script>
+</body>
+</html>
