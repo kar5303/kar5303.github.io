@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>原理：模態疊加</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141c26'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-size='48' fill='%23f5b041'%3E∿%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../lib/zhtw.js"></script>
+<script src="../lib/rv.js"></script>
+<script src="audio/zh/timings.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 3, title: '原理：模態疊加', minutes: 4, language: 'zh', next: '../ch04/index.html' };
+
+/* ---------- data (tools/ansys-rv/calc_numbers.py checks every number) ---------- */
+const NAV = [[20, .01], [80, .04], [350, .04], [2000, .007]];
+const FN = 150, ZETA = .02;                       // the worked example: Q = 25
+const FREQS = [150, 940, 2632];                   // a cantilever's first three bending modes, f1 = 150 Hz
+const EFF = [.61, .005, .19, .02, .08, .01, .03, .01];   // effective-mass ratios of an illustrative model, cumulative 0.955
+const navAt = f => rvLogInterp(NAV, f);
+const LT = { xt: [[20, '20'], [100, '100'], [1000, '1000']] };
+
+const BEATS = [
+  ['intro', '原理：模態疊加', (m, D) => rvTitle(m, D, '第一單元 · 原理 · 第 3 章', '原理：模態疊加', 'Mode Superposition', '結構怎麼把輸入放大')],
+
+  ['modes', '模態', (m, D) => {
+    const p = panel(0);
+    header(p, '結構有自己喜歡的振動頻率', .1, 140, 140);
+    const bm = rvBeam(p, 260, 430, 760, { thick: 26, o: 0 });
+    show(bm.g, m('beam') - .2, .5);
+    const t1 = m('m1'), t2 = m('m2'), t3 = m('m3');
+    clockRun(t => {
+      const k = t < t2 ? 0 : t < t3 ? 1 : 2, rate = [1.1, 1.8, 2.6][k];
+      const on = t < t1 ? 0 : Math.min(1, (t - (k === 0 ? t1 : k === 1 ? t2 : t3)) / .4);
+      const a = 95 * on * Math.sin(2 * Math.PI * rate * (t - t1));
+      bm.bend(u => a * rvMode(k, u));
+    }, D);
+    // the list of modes on the right
+    FREQS.forEach((f, k) => {
+      const y = 250 + k * 150, t0 = m('m' + (k + 1));
+      const g = G(p, { o: 0 });
+      mk('rect', { x: 1110, y: y - 50, width: 380, height: 120, rx: 14, fill: '#1b2635', stroke: RV.modal, 'stroke-width': 2 }, g);
+      T(g, `第 ${k + 1} 模態`, { x: 1134, y: y - 10, size: 28, weight: 700, fill: RV.modal });
+      T(g, `f${'₁₂₃'[k]} ≈ ${f} Hz`, { x: 1470, y: y - 10, size: 28, weight: 700, anchor: 'end', font: MATH });
+      const pts = Array.from({ length: 41 }, (_, i) => `${(1140 + 320 * i / 40).toFixed(1)} ${(y + 38 - 26 * rvMode(k, i / 40)).toFixed(1)}`);
+      path(g, 'M' + pts.join('L'), { stroke: COL.chalk, 'stroke-width': 4 });
+      path(g, `M1140 ${y + 14}V${y + 62}`, { stroke: COL.dim, 'stroke-width': 3 });
+      show(g, t0, .4);
+    });
+    const tag = rvTag(p, '模態分析 Modal：找出自然頻率和振形', 640, 700, { fill: RV.modal, size: 30 });
+    tw(tag, { o: 1 }, m('modal'), .4);
+  }],
+
+  ['sdof', '共振', (m, D) => {
+    const p = panel(0);
+    header(p, '每個模態 ≈ 一個彈簧質量系統', .1, 140, 140);
+    const sd = rvSdof(p, 380, 650, { o: 0 }); put(sd.g, { s: 1.25 });
+    show(sd.g, .2, .4);
+    rvText(p, '底座（輸入）', 380, 735, m('base'), { size: 24, fill: RV.inp, anchor: 'middle', weight: 700 });
+    rvText(p, '質量（反應）', 500, 430, m('mass'), { size: 24, fill: RV.out, weight: 700 });
+    const pl = rvPlot(p, { x: 760, y: 220, w: 700, h: 400, xr: [0, 3], yr: [0, 28], xt: [[0, '0'], [1, 'fₙ'], [2, '2fₙ'], [3, '3fₙ']], yt: [[1, '1'], [10, '10'], [25, '25']], xl: '搖動頻率 f', yl: '放大倍數 |H|' });
+    const curve = pl.line(pl.sample(r => Math.sqrt(rvH2(r, 1, ZETA)), 600, 0, 3), { stroke: RV.out, 'stroke-width': 4 });
+    draw(curve, m('sweep') - .4, .9);
+    const ts = m('sweep'), tp = m('peak');
+    const rAt = t => t < ts ? .3 : t < tp ? .3 + .7 * (t - ts) / (tp - ts) : 1;
+    const mark = mk('circle', { r: 12, fill: COL.task, stroke: COL.board, 'stroke-width': 3 }, p); put(mark, { o: 0 });
+    show(mark, ts, .3);
+    clockRun(t => {
+      const r = rAt(t), H = Math.sqrt(rvH2(r, 1, ZETA));
+      const on = t < m('base') ? 0 : 1, ph = 2 * Math.PI * 1.6 * t;
+      const yb = on * 7 * Math.sin(ph), ym = on * Math.min(120, 7 * H) * Math.sin(ph - (r < 1 ? .15 : Math.PI / 2));
+      sd.draw(yb, ym);
+      put(mark, { x: pl.X(r), y: pl.Y(Math.min(H, 28)) });
+    }, D);
+    const tag = rvTag(p, '共振：反應被放大', pl.X(1), pl.Y(25) - 40, { fill: COL.task, size: 28 });
+    tw(tag, { o: 1 }, m('peak') + .2, .4);
+  }],
+
+  ['q', '阻尼與 Q', (m, D) => {
+    const p = panel(0);
+    header(p, '放大多少倍？由阻尼決定', .1, 140, 140);
+    const pl = rvPlot(p, { x: 200, y: 220, w: 760, h: 420, xr: [0, 2], yr: [0, 55], xt: [[0, '0'], [.5, ''], [1, 'fₙ'], [1.5, ''], [2, '2fₙ']], yt: [[10, '10'], [25, '25'], [50, '50']], xl: '頻率', yl: '放大倍數 |H|' });
+    const cur = (z, col, w, t0, lab) => {
+      draw(pl.line(pl.sample(r => Math.min(55, Math.sqrt(rvH2(r, 1, z))), 800), { stroke: col, 'stroke-width': w }), t0, 1);
+      rvText(p, lab, pl.X(1) + 18, pl.Y(Math.sqrt(rvH2(1, 1, z))) + 10, t0 + .8, { size: 24, fill: col, weight: 700 });
+    };
+    cur(.05, COL.dim, 3, m('zt'), 'ζ = 5%  → Q = 10');
+    cur(.02, RV.out, 5, m('ex'), 'ζ = 2%  → Q = 25');
+    cur(.01, RV.bad, 3, m('low'), 'ζ = 1%  → Q = 50');
+    const f = M(p, ['Q = 1 / (2ζ)'], { x: 1250, y: 330, size: 60, fill: COL.chalk, o: 0 });
+    show(f, m('qf'), .5);
+    rvText(p, 'ζ：阻尼比（damping ratio）', 1250, 400, m('zt') + .3, { size: 26, fill: COL.dim, anchor: 'middle' });
+    const ex = M(p, ['ζ = 0.02 → Q = 1/0.04 = 25'], { x: 1250, y: 500, size: 36, fill: RV.out, o: 0 });
+    show(ex, m('ex') + .3, .5);
+    rvText(p, '阻尼越小，峰越尖、越高', 1250, 600, m('low') + .4, { size: 30, fill: RV.bad, anchor: 'middle', weight: 700 });
+  }],
+
+  ['mult', '輸出 = |H|² × 輸入', (m, D) => {
+    const p = panel(0);
+    header(p, '隨機振動的核心公式', .1, 140, 130);
+    const box = (x, yr, title, col, t0) => {
+      const pl = rvPlot(p, { x, y: 300, w: 380, h: 300, xr: [20, 2000], yr, xlog: true, ylog: true, ...LT, yt: [], fs: 18, o: 0 });
+      show(pl.g, .2, .4);
+      rvText(p, title, x + 190, 270, t0, { size: 28, fill: col, anchor: 'middle', weight: 800 });
+      return pl;
+    };
+    const O = box(110, [1e-5, 100], '輸出 PSD', RV.out, m('out'));
+    const H = box(610, [.002, 1000], '|H|²', COL.chalk, m('h'));
+    const I = box(1110, [.002, .1], '輸入 PSD', RV.inp, m('in'));
+    rvText(p, '=', 550, 470, m('h') - .1, { size: 64, anchor: 'middle', weight: 700, fill: COL.dim });
+    rvText(p, '×', 1050, 470, m('in') - .1, { size: 64, anchor: 'middle', weight: 700, fill: COL.dim });
+    draw(H.line(H.sample(f => rvH2(f, FN, ZETA), 400), { stroke: COL.chalk, 'stroke-width': 3.5 }), m('h'), 1);
+    draw(I.line(NAV, { stroke: RV.inp, 'stroke-width': 4 }), m('in'), .8);
+    draw(O.line(O.sample(f => navAt(f) * rvH2(f, FN, ZETA), 600, 20, 1999), { stroke: RV.out, 'stroke-width': 3.5 }), m('shape'), 1.2);
+    // the band around the resonance, on all three
+    for (const pl of [O, H, I]) {
+      const b = mk('rect', { x: pl.X(120), y: pl.y, width: pl.X(190) - pl.X(120), height: pl.h, fill: COL.task }, p);
+      put(b, { o: 0 }); tw(b, { o: .18 }, m('shape') + .2, .4);
+    }
+    rvText(p, 'fₙ = 150 Hz 附近被放大', 300, 680, m('shape') + .6, { size: 26, fill: COL.task, anchor: 'middle', weight: 700 });
+    rvCallout(p, O.X(1200), O.Yc(navAt(1200) * rvH2(1200, FN, ZETA)), O.X(900), 650, '遠離共振：影響小', m('far'), { color: COL.dim, anchor: 'start', size: 22 });
+  }],
+
+  ['rms', '反應的 RMS', (m, D) => {
+    const p = panel(0);
+    header(p, '面積開根號 → 反應的 1σ', .1, 140, 140);
+    const pl = rvPlot(p, { x: 200, y: 220, w: 760, h: 400, xr: [20, 2000], yr: [1e-5, 100], xlog: true, ylog: true, xt: [[20, '20'], [50, '50'], [100, '100'], [150, '150'], [500, '500'], [1000, '1000'], [2000, '2000']], yt: [[1e-4, '0.0001'], [.01, '0.01'], [1, '1'], [100, '100']], xl: '頻率 Hz', yl: '輸出 PSD  g²/Hz', fs: 20 });
+    const pts = pl.sample(f => navAt(f) * rvH2(f, FN, ZETA), 600, 20, 1999);
+    show(pl.line(pts, { stroke: RV.out, 'stroke-width': 4 }, { o: 0 }), .2, .4);
+    const ar = pl.area(pts, RV.out, 0); tw(ar, { o: .35 }, m('rms'), .6);
+    const f1 = M(p, ['RMS = √(面積) ≈ 15.3 g'], { x: 1250, y: 330, size: 44, fill: RV.out, o: 0 });
+    show(f1, m('rms') + .3, .5);
+    rvText(p, '這就是反應的 1σ', 1250, 390, m('rms') + .7, { size: 30, fill: COL.chalk, anchor: 'middle', weight: 700 });
+    const t = rvTag(p, 'ANSYS 結果（位移、加速度、應力）預設 = 1σ', 1110, 540, { fill: RV.stat, size: 26 });
+    tw(t, { o: 1 }, m('ansys'), .4);
+    rvText(p, '例：fₙ = 150 Hz、ζ = 2%，輸入為上一章的規格', 1250, 620, m('rms') + 1, { size: 22, fill: COL.dim, anchor: 'middle' });
+  }],
+
+  ['q1', '小測驗', () => {
+    const p = panel(0);
+    const f = M(p, ['Q = 1 / (2ζ)'], { x: 800, y: 280, size: 64, fill: COL.chalk, o: 0 });
+    show(f, .2, .5);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-q', prompt: ['阻尼比 ζ = 5%（0.05）。共振時大約放大幾倍？'],
+    build: blanks([{ parts: ['Q = ', { box: '10' }], why: 'Q = 1 / (2 × 0.05) = 1 / 0.1 = 10。', hint: '把 5% 寫成 0.05，再算 1 ÷ (2 × 0.05)。' }]),
+  }], done) }],
+
+  ['miles', 'Miles 公式', (m, D) => {
+    const p = panel(0);
+    header(p, '手算估計：Miles 公式（單一模態、輸入近似平坦）', .1, 140, 140);
+    const e = M(p, ['Grms ≈ √( π/2 · fₙ · Q · PSD(fₙ) )'], { x: 800, y: 290, size: 58, fill: COL.chalk, o: 0 });
+    show(e, m('eq'), .6);
+    const parts = [['fₙ：自然頻率', 400], ['Q = 1/(2ζ)', 800], ['PSD(fₙ)：在 fₙ 的輸入', 1200]];
+    parts.forEach(([s, x], i) => rvText(p, s, x, 360, m('eq') + 1 + i * .5, { size: 26, fill: COL.dim, anchor: 'middle' }));
+    const s1 = M(p, ['√( π/2 × 150 × 25 × 0.04 )'], { x: 640, y: 480, size: 46, fill: RV.out, o: 0 });
+    show(s1, m('ex'), .5);
+    const s2 = M(p, ['≈ 15.35 g  (1σ)'], { x: 1210, y: 480, size: 46, fill: RV.out, o: 0 });
+    show(s2, m('ans'), .5);
+    const s3 = M(p, ['3σ ≈ 46 g'], { x: 1210, y: 560, size: 42, fill: RV.stat, o: 0 });
+    show(s3, m('s3'), .5);
+    const t = rvTag(p, '用途：檢查 ANSYS 結果的量級', 800, 680, { fill: COL.task, size: 30 });
+    tw(t, { o: 1 }, m('use'), .4);
+    rvText(p, '數值積分得 15.30 g，兩者很接近', 640, 560, m('ans') + .8, { size: 24, fill: COL.dim, anchor: 'middle' });
+  }],
+
+  ['multi', '模態疊加', (m, D) => {
+    const p = panel(0);
+    header(p, '很多模態 → 各算一次，再合起來', .1, 140, 140);
+    const pl = rvPlot(p, { x: 200, y: 220, w: 900, h: 400, xr: [0, 8.6], yr: [0, 1], xt: EFF.map((_, i) => [i + 1, String(i + 1)]), yt: [[0, '0'], [.5, '0.5'], [.8, '0.8'], [.9, '0.9'], [1, '1']], xl: '模態編號', yl: '有效質量比', grid: false });
+    let cum = 0;
+    const cpts = [[.4, 0]];
+    EFF.forEach((e, i) => {
+      const x = pl.X(i + 1), t0 = m('each') + i * .25;
+      const r = mk('rect', { x: x - 26, y: pl.Y(e), width: 52, height: pl.Y(0) - pl.Y(e), fill: RV.modal }, p);
+      put(r, { o: 0 }); tw(r, { o: .9 }, t0, .3);
+      cum += e; cpts.push([i + 1, cum]);
+    });
+    const cl = pl.line(cpts, { stroke: RV.stat, 'stroke-width': 4 });
+    draw(cl, m('comb'), 1.2);
+    rvText(p, '累積', pl.X(8) + 20, pl.Y(cum) - 14, m('comb') + 1, { size: 24, fill: RV.stat, weight: 700 });
+    rvText(p, 'Σ', pl.X(8.3), pl.Y(.6), m('comb'), { size: 60, fill: RV.stat, anchor: 'middle', weight: 800 });
+    const band = mk('rect', { x: pl.x, y: pl.Y(.9), width: pl.w, height: pl.Y(.8) - pl.Y(.9), fill: COL.task }, p);
+    put(band, { o: 0 }); tw(band, { o: .25 }, m('need'), .5);
+    rvText(p, '目標：0.8～0.9 以上', pl.X(4.5), pl.Y(.9) - 12, m('need') + .3, { size: 26, fill: COL.task, anchor: 'middle', weight: 700 });
+    const c1 = G(p, { o: 0 });
+    T(c1, '參與因子 Participation Factor', { x: 1170, y: 300, size: 26, weight: 700, fill: RV.modal });
+    T(c1, '有效質量 Effective Mass', { x: 1170, y: 344, size: 26, weight: 700, fill: RV.modal });
+    T(c1, '→ 這個模態被激起多少', { x: 1170, y: 388, size: 24, fill: COL.dim });
+    show(c1, m('pf'), .4);
+    const tag = rvTag(p, 'Mode Superposition 模態疊加', 1330, 500, { fill: RV.stat, size: 26 });
+    tw(tag, { o: 1 }, m('comb') + .5, .4);
+  }],
+
+  ['q2', '小測驗', () => {
+    const p = panel(0);
+    const pl = rvPlot(p, { x: 360, y: 160, w: 880, h: 320, xr: [10, 3000], yr: [.003, .1], xlog: true, ylog: true, xt: [[10, '10'], [100, '100'], [150, '150'], [1000, '1000'], [2000, '2000']], yt: [[.01, '0.01'], [.04, '0.04']], xl: '頻率 Hz', yl: '輸入 PSD', fs: 18 });
+    show(pl.line(NAV, { stroke: RV.inp, 'stroke-width': 4 }, { o: 0 }), .1, .4);
+    const v = path(p, `M${pl.X(150)} ${pl.y}V${pl.y + pl.h}`, { stroke: RV.modal, 'stroke-width': 3, 'stroke-dasharray': '8 6' }, { o: 0 });
+    show(v, .3, .4);
+    rvText(p, '第一模態 150 Hz', pl.X(150) + 10, pl.y + 26, .3, { size: 22, fill: RV.modal, weight: 700 });
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-miles', prompt: ['Miles 公式估算第一模態（150 Hz），PSD 代哪個值？'],
+    build: choice([['150 Hz 處'], ['2000 Hz 處'], ['整條平均']], 0, '對。Miles 公式用的是自然頻率 fₙ 那一點的輸入 PSD，這裡是 0.04 g²/Hz。',
+      [null, '2000 Hz 離共振很遠，幾乎不影響這個模態。', '公式假設 fₙ 附近的輸入近似平坦，用的是 fₙ 那一點的值。']),
+  }], done) }],
+
+  ['wrap', '重點整理', (m) => {
+    const p = panel(0);
+    header(p, '重點整理', .1, 140, 150);
+    [['每個模態 ≈ 彈簧質量系統：在 fₙ 共振，放大 Q = 1/(2ζ) 倍', 'w1'], ['輸出 PSD = |H|² × 輸入 PSD', 'w2'], ['Miles：Grms ≈ √(π/2 · fₙ · Q · PSD(fₙ))', 'w3'], ['ANSYS 用模態疊加：模態要夠、有效質量比要夠高', 'w4']]
+      .forEach(([s, k], i) => rvTakeaway(p, i + 1, s, 270 + i * 120, m(k), { size: 32 }));
+  }],
+
+  ['final1', '本章練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-miles', prompt: ['fₙ = 200 Hz，ζ = 5%（Q = 10），在 200 Hz 的輸入 PSD = 0.04 g²/Hz。用 Miles 公式估算 1σ 加速度：'],
+    build: choice([['約 11.2 g'], ['約 125.7 g'], ['約 33.6 g'], ['約 4.0 g']], 0, '對。√(π/2 × 200 × 10 × 0.04) = √125.7 ≈ 11.2 g。',
+      [null, '125.7 是根號裡面的數，還要開根號。', '33.6 g 是 3σ（11.2 × 3），題目問的是 1σ。', '4.0 g 沒有乘上放大倍數 Q 和頻率。']),
+  }, {
+    id: 'p-tf', prompt: ['判斷對錯：'],
+    build: grid([
+      { parts: ['阻尼比越小，共振峰越高'], ans: ['t'], why: '對。Q = 1/(2ζ)，ζ 越小 Q 越大。' },
+      { parts: ['輸出 PSD = |H|² × 輸入 PSD'], ans: ['t'], why: '對。這是隨機振動的核心關係。' },
+      { parts: ['離共振越遠的頻率，輸入被放大得越多'], ans: ['f'], why: '錯。放大集中在自然頻率附近。' },
+      { parts: ['ANSYS 的隨機振動分析建立在模態疊加法上'], ans: ['t'], why: '對。所以一定要先做模態分析。' },
+    ], TF, { multi: false, text: true }),
+  }], done, '本章練習') }],
+  ['finish', '完成', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

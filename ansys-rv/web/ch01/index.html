@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>什麼是隨機振動</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141c26'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-size='48' fill='%23f5b041'%3E∿%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../lib/zhtw.js"></script>
+<script src="../lib/rv.js"></script>
+<script src="audio/zh/timings.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 1, title: '什麼是隨機振動', minutes: 3, language: 'zh', next: '../ch02/index.html' };
+
+/* ---------- data, fixed so every replay draws the same frame ---------- */
+const SIG = rvNoise(7, 600, { k: 70, fmin: 3, fmax: 45 });
+const SIG2 = rvNoise(21, 600, { k: 70, fmin: 3, fmax: 45 });
+const SIG3 = rvNoise(33, 600, { k: 70, fmin: 3, fmax: 45 });
+const sigPts = (s, a = 0, b = 1) => s.map((v, i) => [a + (b - a) * i / (s.length - 1), v]);
+const BINS = (() => { const n = 21, lo = -3.5, hi = 3.5, c = Array(n).fill(0); for (const v of SIG) { const i = Math.floor((v - lo) / (hi - lo) * n); if (i >= 0 && i < n) c[i]++; } return { n, lo, hi, c }; })();
+
+// a small truck on a bumpy road
+function truck(p, x, y) {
+  const g = G(p, { x, y });
+  mk('rect', { x: -70, y: -58, width: 96, height: 50, rx: 6, fill: '#55708e' }, g);
+  mk('rect', { x: 28, y: -44, width: 42, height: 36, rx: 6, fill: '#7d97b3' }, g);
+  mk('rect', { x: 40, y: -38, width: 22, height: 14, rx: 3, fill: '#cfe3fb' }, g);
+  mk('rect', { x: -52, y: -48, width: 52, height: 30, rx: 3, fill: RV.out }, g);
+  T(g, '設備', { x: -26, y: -27, size: 16, fill: COL.board, anchor: 'middle', weight: 700 });
+  for (const wx of [-44, 46]) { mk('circle', { cx: wx, cy: -4, r: 13, fill: '#1c2530', stroke: '#9aa8b8', 'stroke-width': 3 }, g); }
+  return g;
+}
+
+/* ---------- beats ---------- */
+const BEATS = [
+  ['intro', '什麼是隨機振動', (m, D) => rvTitle(m, D, '第一單元 · 原理 · 第 1 章', '什麼是隨機振動', 'Random Vibration', '看懂它、說得出它有多強')],
+
+  ['sine', '正弦振動', (m, D) => {
+    const p = panel(0);
+    header(p, '正弦振動  Sine', .1, 140, 150);
+    const pl = rvPlot(p, { x: 140, y: 230, w: 1300, h: 340, xr: [0, 3], yr: [-1.4, 1.4], xt: [[0, '0'], [1, '1'], [2, '2'], [3, '3']], yt: [[-1, ''], [0, '0'], [1, '']], xl: '時間 t（秒）', yl: '加速度 a' });
+    const sine = pl.sample(t => Math.sin(2 * Math.PI * t), 360, 0, 2.2);
+    const curve = pl.line(sine, { stroke: RV.inp, 'stroke-width': 4 });
+    draw(curve, .3, 2.4, lin);
+    // repeats: one period bracket, copied along
+    [0, 1].forEach(k => {
+      const b = path(p, `M${pl.X(k)} 215V205H${pl.X(k + 1)}V215`, { stroke: RV.stat, 'stroke-width': 3 }, { d: 0 });
+      draw(b, m('rep') + k * .5, .5);
+      rvText(p, '同一個形狀', (pl.X(k) + pl.X(k + 1)) / 2, 192, m('rep') + k * .5 + .2, { size: 22, fill: RV.stat, anchor: 'middle' });
+    });
+    // prediction: the rest of the curve, dashed, then a dot at t = 2.75
+    const fut = pl.line(pl.sample(t => Math.sin(2 * Math.PI * t), 120, 2.2, 3), { stroke: RV.inp, 'stroke-width': 3, 'stroke-dasharray': '10 10' }, { o: 0 });
+    show(fut, m('pred'), .6);
+    const dt = mk('circle', { cx: pl.X(2.75), cy: pl.Y(Math.sin(2 * Math.PI * 2.75)), r: 11, fill: COL.task }, p); put(dt, { o: 0, s: .2 });
+    tw(dt, { o: 1, s: 1 }, m('pred') + .5, .4, back);
+    rvCallout(p, pl.X(2.75), pl.Y(-1), pl.X(2.6), 640, '算得出來 ✓', m('pred') + .7, { color: RV.stat, anchor: 'middle', dy: 28 });
+    // amplitude and frequency
+    const ax = pl.X(.25);
+    const a1 = path(p, `M${ax} ${pl.Y(0)}V${pl.Y(1) + 6}M${ax - 9} ${pl.Y(1) + 18}L${ax} ${pl.Y(1) + 4}L${ax + 9} ${pl.Y(1) + 18}`, { stroke: COL.chalk, 'stroke-width': 3 }, { d: 0 });
+    draw(a1, m('amp'), .5);
+    rvText(p, '振幅 A', ax + 16, pl.Y(.5), m('amp') + .2, { size: 26, weight: 700 });
+    const f = M(p, ['a(t) = A · sin(2π f t)'], { x: 800, y: 700, size: 44, fill: COL.chalk, o: 0 });
+    show(f, m('amp') + .6, .6);
+    rvText(p, '知道 A 和 f，就完全知道它', 800, 760, m('amp') + 1, { size: 28, fill: COL.dim, anchor: 'middle' });
+  }],
+
+  ['random', '隨機振動', (m, D) => {
+    const p = panel(0);
+    header(p, '隨機振動  Random', .1, 140, 150);
+    // the road and the truck, bouncing with the signal
+    path(p, 'M980 175Q1060 168 1140 176T1300 172T1460 177', { stroke: COL.faint, 'stroke-width': 4 });
+    const tk = truck(p, 1220, 172);
+    clockRun(t => put(tk, { y: 172 + 4 * SIG[Math.floor(t * 40) % SIG.length], x: 1220 }), D);
+    const pl = rvPlot(p, { x: 140, y: 250, w: 1300, h: 340, xr: [0, 1], yr: [-3.6, 3.6], xt: [[0, '0'], [.25, ''], [.5, ''], [.75, ''], [1, '']], yt: [[-3, ''], [0, '0'], [3, '']], xl: '時間 t', yl: '加速度 a' });
+    const shown = sigPts(SIG.slice(0, 420), 0, .7);
+    const c = pl.line(shown, { stroke: RV.inp, 'stroke-width': 2.5 });
+    draw(c, .3, m('next') - .5, lin);
+    rvText(p, '忽大忽小、從不重複', pl.X(.35), 232, m('noise'), { size: 26, fill: RV.inp, anchor: 'middle', weight: 700 });
+    // the next second: a question mark
+    const qx = pl.X(.86);
+    const vl = path(p, `M${qx} ${pl.y}V${pl.y + pl.h}`, { stroke: COL.dim, 'stroke-width': 2, 'stroke-dasharray': '6 8' }, { o: 0 });
+    show(vl, m('next'), .3);
+    const qm = rvText(p, '？', qx, pl.Y(0) + 22, m('next'), { size: 80, fill: COL.task, anchor: 'middle', weight: 800 });
+    pulse(qm, m('next') + .3, 1.3);
+    // three possible futures
+    [SIG2, SIG3, SIG.slice(300)].forEach((s, k) => {
+      const v0 = SIG[419];
+      const fut = s.slice(0, 110).map((v, i) => [.7 + .3 * i / 109, v0 + (v - s[0]) * Math.min(1, i / 8)]);
+      const l = pl.line(fut, { stroke: [RV.out, RV.modal, COL.dim][k], 'stroke-width': 2, 'stroke-dasharray': '6 6' });
+      draw(l, m('nobody') + k * .35, .9, lin);
+    });
+    rvText(p, '每一種都可能', pl.X(.85), pl.y + pl.h + 40, m('nobody') + .9, { size: 24, fill: COL.dim, anchor: 'middle' });
+    const tag = rvTag(p, '隨機振動  Random Vibration', 800, 712, { fill: COL.task, size: 34 });
+    tw(tag, { o: 1 }, m('name'), .4); pulse(tag, m('name') + .3, 1.08);
+  }],
+
+  ['hist', '收集成分佈', (m, D) => {
+    const p = panel(0);
+    header(p, '把每個值收集起來', .1, 140, 150);
+    const pl = rvPlot(p, { x: 140, y: 220, w: 700, h: 420, xr: [0, 1], yr: [-3.6, 3.6], xt: [], yt: [[-3, '−3'], [-2, '−2'], [-1, '−1'], [0, '0'], [1, '1'], [2, '2'], [3, '3']], xl: '時間 t', yl: '加速度 a（單位 σ）', grid: false });
+    show(pl.line(sigPts(SIG), { stroke: RV.inp, 'stroke-width': 2 }, { o: 0 }), .2, .5);
+    // the histogram on its side, sharing the value axis
+    const hx = 980, hw = 460, mx = Math.max(...BINS.c);
+    path(p, `M${hx} ${pl.y - 10}V${pl.y + pl.h}`, { stroke: COL.dim, 'stroke-width': 2.5 });
+    rvText(p, '出現次數 →', hx + hw, pl.y + pl.h + 44, .3, { size: 22, fill: COL.dim, anchor: 'end' });
+    // samples fly from the signal into the bins
+    const fly = G(p);
+    for (let k = 0; k < 26; k++) {
+      const i = Math.floor((k * 97) % 600), v = SIG[i];
+      const d0 = mk('circle', { r: 6, fill: RV.inp }, fly);
+      put(d0, { x: pl.X(i / 599), y: pl.Y(v), o: 0 });
+      const t0 = m('collect') + k * .06;
+      tw(d0, { o: 1 }, t0, .1); tw(d0, { x: hx + 12, y: pl.Y(v) }, t0 + .1, .8, io); tw(d0, { o: 0 }, t0 + .85, .2);
+    }
+    const bh = pl.h / BINS.n * (7 / 7.2);
+    BINS.c.forEach((c, i) => {
+      const v0 = BINS.lo + (BINS.hi - BINS.lo) * i / BINS.n, y0 = pl.Y(v0 + (BINS.hi - BINS.lo) / BINS.n);
+      const r = mk('rect', { x: hx, y: y0 + 1, width: hw * c / mx, height: Math.max(1, pl.Y(v0) - y0 - 2), fill: RV.inp }, p);
+      put(r, { o: 0 });
+      tw(r, { o: .75 }, m('bins') + i * .04, .3);
+    });
+    // the bell, on its side
+    const peak = rvBell(0);
+    const bell = Array.from({ length: 121 }, (_, i) => { const z = -3.6 + 7.2 * i / 120; return `${(hx + hw * rvBell(z) / peak * .97).toFixed(1)} ${pl.Y(z).toFixed(1)}`; });
+    const bl = path(p, 'M' + bell.join('L'), { stroke: RV.stat, 'stroke-width': 5 }, { d: 0 });
+    draw(bl, m('bell'), 1.2);
+    rvText(p, '常態分佈（高斯）', hx + hw - 10, pl.y + 30, m('bell') + .8, { size: 28, fill: RV.stat, anchor: 'end', weight: 700 });
+    rvText(p, 'Gaussian', hx + hw - 10, pl.y + 64, m('bell') + 1, { size: 24, fill: RV.stat, anchor: 'end', font: MATH });
+    // the mean
+    const ml = path(p, `M${pl.x} ${pl.Y(0)}H${hx + hw}`, { stroke: COL.chalk, 'stroke-width': 3, 'stroke-dasharray': '10 8' }, { d: 0 });
+    draw(ml, m('mean'), .8);
+    const mt = rvTag(p, '平均 = 0', 900, pl.Y(0), { fill: COL.chalk, size: 24 });
+    tw(mt, { o: 1 }, m('mean') + .5, .4);
+    rvText(p, '往上 ↑ 和往下 ↓ 一樣多', 490, 712, m('mean') + .8, { size: 28, fill: COL.dim, anchor: 'middle' });
+  }],
+
+  ['rms', '有多強：RMS', (m, D) => {
+    const p = panel(0);
+    header(p, '振動有多強？ RMS 均方根', .1, 140, 140);
+    const A = rvPlot(p, { x: 140, y: 200, w: 600, h: 260, xr: [0, 1], yr: [-3.4, 3.4], yt: [[-2, '−2'], [0, '0'], [2, '2']], xl: '原訊號 a', grid: false });
+    show(A.line(sigPts(SIG.slice(0, 300)), { stroke: RV.inp, 'stroke-width': 2 }, { o: 0 }), .2, .5);
+    const B = rvPlot(p, { x: 860, y: 200, w: 600, h: 260, xr: [0, 1], yr: [0, 9], yt: [[0, '0'], [1, '1'], [4, '4'], [8, '8']], xl: '平方 a²', grid: false, o: 0 });
+    show(B.g, m('sq'), .4);
+    const sq = B.line(sigPts(SIG.slice(0, 300).map(v => v * v)), { stroke: COL.task, 'stroke-width': 2 });
+    draw(sq, m('sq') + .1, .9, lin);
+    const avg = SIG.reduce((a, v) => a + v * v, 0) / SIG.length;   // = 1 by construction
+    const al = path(p, `M${B.x} ${B.Y(avg)}H${B.x + B.w}`, { stroke: COL.chalk, 'stroke-width': 4 }, { d: 0 });
+    draw(al, m('avg'), .6);
+    rvText(p, '平均 = σ²', B.x + B.w - 6, B.Y(avg) - 12, m('avg') + .3, { size: 24, weight: 700, anchor: 'end' });
+    // the ±σ lines on the original
+    for (const s of [1, -1]) {
+      const l = path(p, `M${A.x} ${A.Y(s)}H${A.x + A.w}`, { stroke: RV.stat, 'stroke-width': 4 }, { d: 0 });
+      draw(l, m('root') + .2, .6);
+    }
+    rvText(p, '+σ', A.x + A.w + 10, A.Y(1) + 8, m('root') + .6, { size: 26, fill: RV.stat, weight: 700, font: MATH });
+    rvText(p, '−σ', A.x + A.w + 10, A.Y(-1) + 8, m('root') + .6, { size: 26, fill: RV.stat, weight: 700, font: MATH });
+    // the recipe, in three chips
+    const steps = [['① 平方', 'sq', COL.task], ['② 平均', 'avg', COL.chalk], ['③ 開根號', 'root', RV.stat]];
+    steps.forEach(([s, k, c], i) => { const g = rvTag(p, s, 340 + i * 260, 560, { fill: c, size: 28 }); tw(g, { o: 1 }, m(k), .3); });
+    const f = M(p, ['RMS = √( a² 的平均 )'], { x: 1210, y: 572, size: 38, fill: COL.chalk, o: 0 });
+    show(f, m('name'), .5);
+    const eq = rvTag(p, '平均值為 0 時：RMS = 標準差 = 1σ', 800, 690, { fill: RV.stat, size: 32 });
+    tw(eq, { o: 1 }, m('sigma'), .4); pulse(eq, m('sigma') + .4, 1.06);
+  }],
+
+  ['bands', '1σ、2σ、3σ', (m, D) => {
+    const p = panel(0);
+    header(p, '用 σ 說出機率', .1, 140, 120);
+    const pl = rvPlot(p, { x: 260, y: 300, w: 1080, h: 330, xr: [-3.6, 3.6], yr: [0, .45], xt: [[-3, '−3σ'], [-2, '−2σ'], [-1, '−1σ'], [0, '0'], [1, '+1σ'], [2, '+2σ'], [3, '+3σ']], yt: [], grid: false, fs: 26 });
+    const bell = pl.sample(rvBell, 200);
+    const fillBand = (k, o, col) => { const a = pl.area(pl.sample(rvBell, 80, -k, k), col, 0); show(a, m('s' + k), .6); tw(a, { o }, m('s' + k), .6); return a; };
+    fillBand(3, .25, RV.stat); fillBand(2, .35, RV.stat); fillBand(1, .55, RV.stat);
+    const bl = pl.line(bell, { stroke: COL.chalk, 'stroke-width': 4 });
+    draw(bl, .3, 1.2);
+    const lab = (k, str, y) => {
+      const g = G(p, { o: 0 });
+      path(g, `M${pl.X(-k)} ${y + 14}V${y}H${pl.X(k)}V${y + 14}`, { stroke: RV.stat, 'stroke-width': 3 });
+      mk('rect', { x: 800 - 90, y: y - 22, width: 180, height: 40, rx: 8, fill: COL.board }, g);
+      T(g, str, { x: 800, y: y + 10, size: 30, fill: RV.stat, anchor: 'middle', weight: 800, font: MATH });
+      show(g, m('s' + k) + .2, .4);
+    };
+    lab(1, '68.27%', 275); lab(2, '95.45%', 225); lab(3, '99.73%', 175);
+    const tag = rvTag(p, '3σ ≈ 合理的最大值（只有 0.27% 超過）', 800, 735, { fill: COL.task, size: 32 });
+    tw(tag, { o: 1 }, m('peak'), .4);
+    const ar = path(p, `M${pl.X(3)} ${pl.Y(0) - 70}V${pl.Y(0) - 8}`, { stroke: COL.task, 'stroke-width': 4 }, { d: 0 });
+    draw(ar, m('peak') + .3, .4);
+  }],
+
+  ['q1', '小測驗', (m) => {
+    const p = panel(0);
+    const pl = rvPlot(p, { x: 360, y: 150, w: 880, h: 300, xr: [-3.6, 3.6], yr: [0, .45], xt: [[-3, '−3σ'], [-2, '−2σ'], [-1, '−1σ'], [0, '0'], [1, '+1σ'], [2, '+2σ'], [3, '+3σ']], yt: [], grid: false, fs: 24 });
+    tw(pl.area(pl.sample(rvBell, 80, -2, 2), RV.stat, 0), { o: .4 }, .2, .5);
+    show(pl.line(pl.sample(rvBell, 200), { stroke: COL.chalk, 'stroke-width': 4 }, { o: 0 }), .1, .4);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-2sigma', prompt: ['隨機訊號落在 ±2σ 之內的時間，大約佔多少？'],
+    build: choice([['68.27%'], ['95.45%'], ['99.73%'], ['100%']], 1, '對。±2σ 約 95.45%，只有約 4.55% 的時間超出。',
+      ['68.27% 是 ±1σ 的範圍。', null, '99.73% 是 ±3σ 的範圍。', '隨機訊號沒有絕對的上限，再大的值都有極小的機率出現。']),
+  }], done) }],
+
+  ['why', '為什麼要用 PSD', (m, D) => {
+    const p = panel(0);
+    header(p, '為什麼不直接用時間訊號？', .1, 140, 140);
+    [SIG, SIG2, SIG3].forEach((s, k) => {
+      const y = 230 + k * 140;
+      const pl = rvPlot(p, { x: 140, y, w: 640, h: 100, xr: [0, 1], yr: [-3.6, 3.6], grid: false, o: 0 });
+      show(pl.g, m('long') + k * .3, .4);
+      show(pl.line(sigPts(s), { stroke: RV.inp, 'stroke-width': 1.6 }, { o: 0 }), m('long') + k * .3, .4);
+      rvText(p, `第 ${k + 1} 次量測`, 140, y - 6, m('long') + k * .3, { size: 22, fill: COL.dim });
+    });
+    const slow = rvTag(p, '暫態分析 Transient：又慢、又只代表一次', 460, 690, { fill: RV.bad, size: 26 });
+    tw(slow, { o: 1 }, m('slow'), .4);
+    const ar = path(p, 'M830 420H930M915 405L932 420L915 435', { stroke: COL.chalk, 'stroke-width': 5 }, { d: 0 });
+    draw(ar, m('freq'), .5);
+    const nav = [[20, .01], [80, .04], [350, .04], [2000, .007]];
+    const ps = rvPlot(p, { x: 1020, y: 260, w: 440, h: 300, xr: [10, 3000], yr: [.003, .1], xlog: true, ylog: true, xt: [[10, '10'], [100, '100'], [1000, '1000']], yt: [[.01, '0.01'], [.1, '0.1']], xl: '頻率 Hz', yl: 'PSD  g²/Hz', o: 0, fs: 20 });
+    show(ps.g, m('freq') + .3, .5);
+    draw(ps.line(nav, { stroke: RV.inp, 'stroke-width': 4 }), m('freq') + .5, .9);
+    rvText(p, '頻率上的統計：PSD', 1240, 640, m('freq') + .8, { size: 30, fill: RV.inp, anchor: 'middle', weight: 700 });
+    const r = rvTag(p, '結果也是統計值：預設 1σ', 1240, 712, { fill: RV.stat, size: 28 });
+    tw(r, { o: 1 }, m('result'), .4);
+  }],
+
+  ['q2', '小測驗', () => {
+    const p = panel(0);
+    const f = M(p, ['RMS = √( a² 的平均 )'], { x: 800, y: 260, size: 52, fill: COL.chalk, o: 0 });
+    show(f, .2, .5);
+    rvText(p, '平均值為 0 的隨機訊號', 800, 360, .4, { size: 32, fill: COL.dim, anchor: 'middle' });
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-rms', prompt: ['平均值為 0 的隨機訊號，它的 RMS 等於什麼？'],
+    build: choice([['標準差 1σ'], ['最大值'], ['平均值 0'], ['3σ']], 0, '對。平均值為 0 時，均方根就是標準差。ANSYS 的隨機振動結果預設就是這個 1σ 值。',
+      [null, '最大值沒有固定的上限；RMS 是平方平均再開根號。', '平均值是 0，但平方之後全是正的，平均不會是 0。', '3σ 是 RMS 的三倍，是常用的「合理最大值」。']),
+  }], done) }],
+
+  ['wrap', '重點整理', (m) => {
+    const p = panel(0);
+    header(p, '重點整理', .1, 140, 150);
+    [['隨機振動無法預測每一刻，只能用統計描述', 'w1'], ['平均值為 0 時，RMS = 1σ（標準差）', 'w2'], ['±1σ / ±2σ / ±3σ ≈ 68.3% / 95.45% / 99.73%', 'w3'], ['ANSYS 用 PSD 輸入，結果預設是 1σ', 'w4']]
+      .forEach(([s, k], i) => rvTakeaway(p, i + 1, s, 270 + i * 120, m(k)));
+  }],
+
+  ['final1', '本章練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-tf', prompt: ['判斷對錯：'],
+    build: grid([
+      { parts: ['隨機振動下一秒的數值，可以準確預測'], ans: ['f'], why: '錯。隨機訊號從不重複，只能用統計描述。' },
+      { parts: ['平均值為 0 時，RMS 等於 1σ'], ans: ['t'], why: '對。均方根就是標準差。' },
+      { parts: ['訊號超過 ±3σ 的時間，大約只佔 0.27%'], ans: ['t'], why: '對。100% − 99.73% = 0.27%。' },
+      { parts: ['ANSYS 隨機振動的結果，預設是 3σ'], ans: ['f'], why: '錯。預設是 1σ，要用 Scale Factor 才會變成 2σ、3σ。' },
+    ], TF, { multi: false, text: true }),
+  }, {
+    id: 'p-3sigma', prompt: ['某一點加速度的 1σ 值是 4 g。它的 3σ 值是多少？'],
+    build: blanks([{ parts: ['3σ = ', { box: '12' }, ' g'], why: '3σ = 3 × 4 = 12 g。', hint: 'sigma 的倍數直接乘：3σ 就是 1σ 的三倍。' }]),
+  }], done, '本章練習') }],
+  ['finish', '完成', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+/* This book's own settings, imported by engine.css. The engine files next to this one are the same in every book
+   and are replaced when the engine is updated; this file is not.
+   Settings (uncomment to use):
+:root {
+  --math-font: "Avenir Next", Arial, sans-serif;   face for numbers and formulas (default: a serif, see engine.js)
+  --progress-key: "progress";                      localStorage key shared with the cover (default: one per book folder)
+  --caption-chars: 60;                             longest caption piece, in characters (default 42; core/engine.md)
+  --page: #e9e5d8; --board: #fbfaf5; --panel: #fff; --edge: #d8d2c0;      a light board: the palette at the top of
+  --chalk: #1d1d1f; --dim: #6a6a6e; --faint: #c4bfae;                       engine.css, redefined; the stage, cards,
+  --task: #e2589b; --quiz: #1f6fc5; --good: #3f8a1d; --bad: #d9473a;        bar and COL follow (#rrggbb for the ink
+  --on-fill: #fff; --vignette: rgba(90, 70, 30, .08); color-scheme: light;  and board colours COL reads)
+  --rule: #ece8e0; --track: #e6e2d5; --track-ask: #cfdeeb;                   and the shades between them
+  --bar-edge: #eae6da; --hover: #efede6; --veil: #e9e5d8;
+}
+   Style overrides go here too. They come before the engine's rules, so make each selector more specific than the
+   engine's, e.g. ':root .card.band' for '.card.band', ':root .caption { bottom: 300px; }' to move the captions. */
+
+/* ANSYS random vibration: an engineering night board (navy), warm amber for what we input (the PSD, the base
+   excitation), cyan for the structure's response, green for statistics (σ bands), coral for mistakes. */
+:root {
+  --page: #0b1017; --board: #141c26; --panel: #1b2532; --edge: #33445a;
+  --chalk: #eef1f5; --dim: #9aa8b8; --faint: #4f6074;
+  --task: #f5b041; --quiz: #5cc8f0; --good: #7fd8a4; --bad: #f2877a;
+  --ui: "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", "Avenir Next", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --math-font: "Avenir Next", "Segoe UI", "Helvetica Neue", Arial, "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --rule: #26344a; --track: #243246; --track-ask: #21405a; --bar-edge: #212d3c; --hover: #223042; --veil: #0a0f15;
+}

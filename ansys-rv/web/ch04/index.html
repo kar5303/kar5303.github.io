@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANSYS 操作（一）：建立模態分析</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141c26'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-size='48' fill='%23f5b041'%3E∿%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../lib/zhtw.js"></script>
+<script src="../lib/rv.js"></script>
+<script src="audio/zh/timings.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 4, label: 4, title: 'ANSYS 操作（一）：建立模態分析', minutes: 4, language: 'zh', next: '../ch05/index.html' };
+
+/* ---------- data: an illustrative model (numbers are examples, not a real solve) ---------- */
+const STEPS = ['建立系統', '材料與網格', '模態設定與求解', '輸入 PSD', '看結果'];
+const MODES = [[150, .61], [410, .005], [940, .19], [1180, .02], [1650, .08], [2100, .01], [2632, .03], [2900, .01]];   // Hz, Y effective-mass ratio
+const MASS = .62;   // kg, the model's total mass
+const sx = (n, d = 1) => n.toFixed(d);
+
+// the bracket in a Mechanical graphics area, with an optional mesh drawn over its visible faces
+function bracketIn(M, { mesh = false, s = 1.1 } = {}) {
+  const br = rvBracket(M.gfx, M.gw / 2 - 30, M.gh / 2 + 44, { s });
+  if (mesh) {
+    const g = G(br.g, { o: 0 }), seg = [];
+    const L = (a, b) => seg.push('M' + br.iso(...a).map(v => v.toFixed(1)).join(' ') + 'L' + br.iso(...b).map(v => v.toFixed(1)).join(' '));
+    for (let z = 14; z <= 260; z += 24.6) L([110, 10, z], [110, 150, z]);
+    for (let y = 10; y <= 150; y += 17.5) L([110, y, 14], [110, y, 260]);
+    for (let y = 0; y <= 160; y += 20) L([0, y, 14], [220, y, 14]);
+    for (let x = 0; x <= 220; x += 22) L([x, 0, 14], [x, 160, 14]);
+    for (let x = 70; x <= 150; x += 16) L([x, 40, 320], [x, 120, 320]);
+    for (let y = 40; y <= 120; y += 16) L([70, y, 320], [150, y, 320]);
+    for (let z = 260; z <= 320; z += 15) L([150, 40, z], [150, 120, z]);
+    path(g, seg.join(''), { stroke: '#1f2933', 'stroke-width': .8, 'stroke-opacity': .55 });
+    br.mesh = g;
+  }
+  return br;
+}
+
+const BEATS = [
+  ['intro', 'ANSYS 操作（一）', (m, D) => rvTitle(m, D, '第二單元 · ANSYS 操作 · 第 4 章', 'ANSYS 操作（一）：建立模態分析', 'Workbench · Modal', '為隨機振動做好準備')],
+
+  ['flow', '流程總覽', (m, D) => {
+    const p = panel(0);
+    header(p, '隨機振動一定接在模態分析後面', .1, 140, 150);
+    const flow = G(p, { o: 0 });
+    const a = rvTag(flow, 'Modal 模態分析', 560, 300, { fill: RV.modal, size: 34, o: 1 });
+    const b = rvTag(flow, 'Random Vibration 隨機振動', 1100, 300, { fill: RV.inp, size: 34, o: 1 });
+    path(flow, 'M712 300H850M835 288L852 300L835 312', { stroke: COL.chalk, 'stroke-width': 4 });
+    show(flow, .3, .5);
+    const t0s = [m('s1'), m('s2'), m('s3'), m('s4'), m('s5')];
+    const chips = rvSteps(p, STEPS, 120, 500, 1360, t0s, { size: 26 });
+    for (let i = 0; i < 3; i++) { tw(chips[i].c, { c_fill: COL.task, c_stroke: COL.task }, m('now') + i * .15, .3); }
+    const br = path(p, 'M150 600V620H938V600', { stroke: COL.task, 'stroke-width': 3 }, { d: 0 });
+    draw(br, m('now') + .3, .5);
+    rvText(p, '本章：第 1～3 步', 544, 660, m('now') + .5, { size: 30, fill: COL.task, anchor: 'middle', weight: 700 });
+    rvText(p, '第 5 章', 1210, 660, m('now') + .5, { size: 26, fill: COL.dim, anchor: 'middle' });
+  }],
+
+  ['schem', 'Project Schematic', (m, D) => {
+    const p = panel(0);
+    header(p, '① 建立分析系統', .1, 70, 80);
+    const W = rvWin(p, { x: 60, y: 108, w: 1480, h: 670, title: 'Workbench（示意畫面）' });
+    show(W.g, .2, .4);
+    const tb = rvPane(W.body, 8, 8, 320, 620, 'Toolbox');
+    mk('rect', { x: 0, y: 0, width: 320, height: 30, fill: '#f1f3f6' }, tb);
+    T(tb, '⊟ Analysis Systems', { x: 10, y: 21, size: 17, fill: RV.uiInk, weight: 700 });
+    const items = ['Eigenvalue Buckling', 'Harmonic Response', 'Modal', 'Random Vibration', 'Response Spectrum', 'Rigid Dynamics', 'Static Structural', 'Transient Structural'];
+    const IY = {}, HI = {};
+    items.forEach((s, i) => {
+      const y = 30 + i * 32;
+      HI[s] = mk('rect', { x: 2, y, width: 316, height: 32, fill: RV.uiSel }, tb); put(HI[s], { o: 0 });
+      rvIcon(tb, s === 'Modal' || s === 'Random Vibration' ? 'set' : 'res', 26, y + 16);
+      T(tb, s, { x: 44, y: y + 22, size: 18, fill: RV.uiInk });
+      IY[s] = 142 + 38 + y + 16;   // stage y of the row's centre (body at 142, pane content at +38)
+    });
+    rvPane(W.body, 340, 8, 1130, 620, 'Project Schematic');
+    const ox = 400 + 60, oy = 180 + 60;
+    const A = rvSystem(p, ox, oy, 'A', 'modal', { w: 240 });
+    const B = rvSystem(p, ox + 400, oy, 'B', 'random', { w: 260 });
+    const cur = rvCursor(p, 900, 600); cur.show(.4);
+    // drag Modal
+    const tModal = m('drag');
+    cur.move(200, IY['Modal'], tModal - .9, .8); tw(HI['Modal'], { o: 1 }, tModal - .1, .15); cur.click(tModal - .1);
+    const ghost = rvTag(p, 'Modal', 200, IY['Modal'], { fill: '#d6e4f5', ink: RV.uiInk, size: 20 });
+    tw(ghost, { o: .9 }, tModal, .2);
+    tw(ghost, { x: ox + 120, y: oy + 40 }, tModal + .1, 1, io); cur.move(ox + 120, oy + 40, tModal + .1, 1);
+    tw(ghost, { o: 0 }, m('a') - .1, .2); tw(HI['Modal'], { o: 0 }, m('a'), .2);
+    tw(A.g, { o: 1 }, m('a'), .3);
+    // drag Random Vibration onto A6 Solution
+    const tR = m('rv');
+    cur.move(220, IY['Random Vibration'], tR - .6, .6); tw(HI['Random Vibration'], { o: 1 }, tR, .15); cur.click(tR);
+    const ghost2 = rvTag(p, 'Random Vibration', 220, IY['Random Vibration'], { fill: '#f8dfc4', ink: RV.uiInk, size: 20 });
+    tw(ghost2, { o: .9 }, tR + .1, .2);
+    const solY = oy + 30 * 5 + 15;
+    tw(ghost2, { x: ox + 140, y: solY }, tR + .2, 1.4, io); cur.move(ox + 140, solY, tR + .2, 1.4);
+    const drop = mk('rect', { x: ox, y: solY - 15, width: 240, height: 30, fill: 'none', stroke: '#16a34a', 'stroke-width': 4 }, p);
+    put(drop, { o: 0 }); tw(drop, { o: 1 }, tR + 1.2, .2); tw(drop, { o: 0 }, m('b') + .3, .3);
+    rvCallout(p, ox + 240, solY, ox + 330, solY + 120, '放在 A6 Solution 上', tR + 1.3, { color: '#c2410c', size: 22 });
+    tw(ghost2, { o: 0 }, m('b') - .1, .2); tw(HI['Random Vibration'], { o: 0 }, m('b'), .2);
+    tw(B.g, { o: 1 }, m('b'), .3);
+    // shared cells and the solution → setup link
+    const links = G(p, { o: 0 });
+    [1, 2, 3].forEach(i => {
+      const y = oy + 30 * i + 15;
+      path(links, `M${ox + 240} ${y}H${ox + 400}`, { stroke: '#4b5563', 'stroke-width': 2.5 });
+      mk('rect', { x: ox + 314, y: y - 6, width: 12, height: 12, fill: '#4b5563' }, links);
+    });
+    path(links, `M${ox + 240} ${solY}C${ox + 330} ${solY} ${ox + 310} ${oy + 30 * 4 + 15} ${ox + 400} ${oy + 30 * 4 + 15}`, { stroke: '#c2410c', 'stroke-width': 3 });
+    mk('circle', { cx: ox + 400, cy: oy + 30 * 4 + 15, r: 6, fill: '#c2410c' }, links);
+    show(links, m('b') + .2, .4);
+    const n1 = rvTag(p, '共用：材料、幾何、模型', ox + 330, oy + 470, { fill: COL.task, size: 24 });
+    tw(n1, { o: 1 }, m('b') + .5, .4);
+    const n2 = rvTag(p, 'A6 Solution → B5 Setup', ox + 760, oy + 470, { fill: '#f08c5a', size: 24 });
+    tw(n2, { o: 1 }, m('link'), .4);
+    cur.hide(m('link') + 1);
+  }],
+
+  ['mat', 'Engineering Data', (m, D) => {
+    const p = panel(0);
+    header(p, '② 材料：Engineering Data', .1, 70, 80);
+    const W = rvWin(p, { x: 60, y: 108, w: 1000, h: 640, title: 'Engineering Data（示意畫面）' });
+    show(W.g, .2, .4);
+    rvTable(W.body, 16, 16, [['', 50], ['Contents of Engineering Data', 560], ['Source', 340]],
+      [['1', 'Aluminum Alloy', 'General Materials']], { rh: 34 });
+    T(W.body, 'Properties of Outline Row 1: Aluminum Alloy', { x: 16, y: 130, size: 18, fill: RV.uiDim, weight: 700 });
+    const tb = rvTable(W.body, 16, 142, [['Property', 470], ['Value', 260], ['Unit', 220]], [
+      ['Density', '2770', 'kg m⁻³'], ['Isotropic Elasticity', '', ''], ['    Young\'s Modulus', '7.1E+10', 'Pa'],
+      ['    Poisson\'s Ratio', '0.33', ''], ['Tensile Yield Strength', '2.8E+08', 'Pa']], { rh: 40, size: 20 });
+    tb.hi(2, m('e')); tb.hi(0, m('rho'));
+    const t1 = rvTag(p, '線性分析 Linear', 1300, 260, { fill: RV.out, size: 30 }); tw(t1, { o: 1 }, m('lin'), .4);
+    const t2 = rvTag(p, '楊氏模數 E（剛性）', 1300, 380, { fill: COL.task, size: 28 }); tw(t2, { o: 1 }, m('e'), .4);
+    const t3 = rvTag(p, '密度 ρ（質量）', 1300, 470, { fill: COL.task, size: 28 }); tw(t3, { o: 1 }, m('rho'), .4);
+    rvText(p, '少一個，模態就算不出來', 1300, 530, m('rho') + .5, { size: 24, fill: COL.dim, anchor: 'middle' });
+    const t4 = rvTag(p, '塑性等非線性設定 → 忽略', 1300, 640, { fill: RV.bad, size: 26 }); tw(t4, { o: 1 }, m('non'), .4);
+  }],
+
+  ['mesh', 'Mechanical 與網格', (m, D) => {
+    const p = panel(0);
+    header(p, '② 進入 Mechanical、產生網格', .1, 70, 80);
+    const M_ = rvMech(p, { hide: ['fix', 'psd'], title: 'Details of "Mesh"', details: [
+      ['Display', [['Display Style', 'Use Geometry Setting']]],
+      ['Defaults', [['Physics Preference', 'Mechanical'], ['Element Order', 'Program Controlled'], ['Element Size', 'Default', 'es']]],
+      ['Quality', [['Check Mesh Quality', 'Yes, Errors']]]] });
+    show(M_.win.g, .2, .4);
+    const br = bracketIn(M_, { mesh: true });
+    put(br.g, { o: 0 }); show(br.g, m('geo'), .5);
+    const cur = rvCursor(p, 800, 700); cur.show(.3);
+    cur.move(...M_.at.row('model'), m('tree') - .6, .6);
+    M_.tree.sel('model', m('tree'));
+    rvCallout(p, 360, 250, 520, 200, '樹狀圖 Outline', m('tree') + .2, { color: '#c2410c', size: 22 });
+    const [gx, gy] = M_.at.g(M_.gw - 260, 120);
+    rvCallout(p, gx - 160, gy + 90, gx, gy, '底座 + 立板 + 質量塊', m('geo') + .3, { color: '#c2410c', size: 22 });
+    cur.move(...M_.at.row('mesh'), m('mesh') - .6, .6); cur.click(m('mesh')); M_.tree.unsel('model', m('mesh')); M_.tree.sel('mesh', m('mesh'));
+    show(br.mesh, m('mesh') + .3, .6);
+    cur.move(...M_.at.cell('es'), m('fine') - .5, .5); cur.click(m('fine'));
+    M_.det.hi('es', m('fine')); M_.det.set('es', '3.0 mm', m('fine') + .2);
+    const [tx, ty] = M_.at.g(M_.gw / 2 + 200, M_.gh - 60);
+    const t = rvTag(p, '建議：立板厚度方向 ≥ 2 層元素', tx, ty, { fill: COL.task, size: 24 });
+    tw(t, { o: 1 }, m('fine') + .4, .4);
+  }],
+
+  ['fix', 'Fixed Support', (m, D) => {
+    const p = panel(0);
+    header(p, '② 最關鍵：Fixed Support', .1, 70, 80);
+    const M_ = rvMech(p, { hide: ['fix', 'psd'], title: 'Details of "Fixed Support"', details: [
+      ['Scope', [['Scoping Method', 'Geometry Selection'], ['Geometry', 'No Selection', 'geo']]],
+      ['Definition', [['Type', 'Fixed Support'], ['Suppressed', 'No']]]] });
+    show(M_.win.g, .2, .4);
+    const br = bracketIn(M_);
+    const cur = rvCursor(p, 800, 700); cur.show(.3);
+    const [mx, my] = M_.at.row('modal');
+    cur.move(mx, my, m('ins') - .7, .6); cur.click(m('ins') - .1); M_.tree.sel('modal', m('ins') - .1);
+    const menu = rvMenu(p, mx + 30, my + 6, [['Insert', 'ins', true], ['Solve', 'solve'], ['Clear Generated Data'], ['Rename']], { w: 230 });
+    tw(menu.g, { o: 1 }, m('ins'), .15);
+    menu.hi('ins', m('ins') + .4);
+    const sub = rvMenu(p, mx + 262, my + 10, [['Fixed Support', 'fs'], ['Displacement'], ['Frictionless Support'], ['Cylindrical Support'], ['Elastic Support']], { w: 240 });
+    tw(sub.g, { o: 1 }, m('ins') + .5, .15);
+    cur.move(mx + 300, my + 30, m('ins') + .5, .5); sub.hi('fs', m('ins') + 1); cur.click(m('ins') + 1.1);
+    tw(menu.g, { o: 0 }, m('ins') + 1.3, .2); tw(sub.g, { o: 0 }, m('ins') + 1.3, .2);
+    M_.tree.unsel('modal', m('ins') + 1.3);
+    const row = M_.tree.insert('fix', 'Fixed Support', 2, 'fix', 'as', m('ins') + 1.3);
+    // select the bottom face
+    const [fx, fy] = M_.at.g(M_.gw / 2 - 30 + 30, M_.gh / 2 + 44 + 150);
+    cur.move(fx, fy, m('face') - .5, .5); cur.click(m('face'));
+    for (const f of [br.F.baseFront, br.F.baseSide]) tw(f, { c_fill: '#2563eb' }, m('face'), .3);
+    M_.det.hi('geo', m('face') + .2); M_.det.set('geo', '1 Face', m('face') + .3);
+    rvCallout(p, fx - 40, fy + 10, fx - 220, fy + 60, '底座的底面', m('face') + .3, { color: '#1d4ed8', size: 22, anchor: 'end' });
+    const t1 = rvTag(p, 'PSD 基座激振只從 Fixed Support 加入', 1080, 180, { fill: COL.task, size: 28 });
+    tw(t1, { o: 1 }, m('why'), .4);
+    const t2 = rvTag(p, 'Frictionless Support 等 → 不會被激振', 1080, 240, { fill: RV.bad, size: 26 });
+    tw(t2, { o: 1 }, m('other'), .4);
+    cur.hide(m('other') + 1);
+  }],
+
+  ['q1', '小測驗', () => {
+    const p = panel(0);
+    const M_ = rvMech(p, { hide: ['psd'], title: 'Details of "Fixed Support"', details: [['Scope', [['Geometry', '1 Face']]], ['Definition', [['Type', 'Fixed Support']]]], o: 1 });
+    const br = bracketIn(M_);
+    for (const f of [br.F.baseFront, br.F.baseSide]) f.setAttribute('fill', '#2563eb');
+    put(M_.win.g, { o: .35 });
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-fixed', prompt: ['PSD 基座激振會從哪一種支撐加入？'],
+    build: choice([['Fixed'], ['Frictionless'], ['全部都會']], 0, '對。PSD Base Excitation 加在所有 Fixed Support 上，其他支撐不會被激振。',
+      [null, 'Frictionless 只限制法向，不會被 PSD 激振。', '只有 Fixed Support 會被激振；用錯支撐，結果會完全不對。']),
+  }], done) }],
+
+  ['modes', '要找幾個模態', (m, D) => {
+    const p = panel(0);
+    header(p, '③ 模態設定：涵蓋 1.5 倍最高頻率', .1, 70, 80);
+    const M_ = rvMech(p, { hide: ['psd', 'mat', 'pre', 'rv', 'ic', 'ras', 'rsol', 'rsi'], rh: 26, drh: 26, split: 300, title: 'Details of "Analysis Settings"', details: [
+      ['Options', [['Max Modes to Find', '6', 'mm'], ['Limit Search to Range', 'No', 'lim'], ['Range Minimum', '0. Hz'], ['Range Maximum', '—', 'rmax']]],
+      ['Output Controls', [['Stress', 'No', 'st'], ['Strain', 'No', 'sn'], ['Calculate Reactions', 'Yes']]]] });
+    show(M_.win.g, .2, .4);
+    bracketIn(M_);
+    const cur = rvCursor(p, 800, 700); cur.show(.3);
+    cur.move(...M_.at.row('as'), m('as') - .6, .6); cur.click(m('as')); M_.tree.sel('as', m('as'));
+    const [gx, gy] = M_.at.g(M_.gw - 300, 80);
+    const f = G(p, { o: 0 });
+    mk('rect', { x: gx - 200, y: gy - 50, width: 460, height: 160, rx: 14, fill: COL.board, opacity: .92 }, f);
+    T(f, '規則：模態涵蓋 1.5 × 最高 PSD 頻率', { x: gx + 30, y: gy - 8, size: 24, fill: COL.chalk, anchor: 'middle', weight: 700 });
+    T(f, '1.5 × 2000 Hz = 3000 Hz', { x: gx + 30, y: gy + 56, size: 36, fill: COL.task, anchor: 'middle', weight: 800, font: MATH });
+    show(f, m('rule'), .4);
+    cur.move(...M_.at.cell('lim'), m('set') - .5, .5); cur.click(m('set'));
+    M_.det.hi('lim', m('set')); M_.det.set('lim', 'Yes', m('set') + .2, .2);
+    cur.move(...M_.at.cell('rmax'), m('set') + .9, .5); cur.click(m('set') + 1.4);
+    M_.det.hi('rmax', m('set') + 1.4); M_.det.set('rmax', '3000 Hz', m('set') + 1.5, .5);
+    cur.move(...M_.at.cell('mm'), m('set') + 2.3, .5); cur.click(m('set') + 2.8);
+    M_.det.hi('mm', m('set') + 2.8); M_.det.set('mm', '50', m('set') + 2.9, .3);
+    const [nx, ny] = M_.at.cell('mm');
+    rvCallout(p, nx + 150, ny, nx + 260, ny - 70, '上限給寬一點', m('set') + 3.2, { color: '#c2410c', size: 20 });
+  }],
+
+  ['out', '輸出應力', (m, D) => {
+    const p = panel(0);
+    header(p, '③ Output Controls：要看應力就要打開', .1, 70, 80);
+    const M_ = rvMech(p, { hide: ['psd', 'mat', 'pre', 'rv', 'ic', 'ras', 'rsol', 'rsi'], rh: 26, drh: 26, split: 300, title: 'Details of "Analysis Settings"', details: [
+      ['Options', [['Max Modes to Find', '50'], ['Limit Search to Range', 'Yes'], ['Range Minimum', '0. Hz'], ['Range Maximum', '3000 Hz']]],
+      ['Output Controls', [['Stress', 'No', 'st'], ['Strain', 'No', 'sn'], ['Calculate Reactions', 'Yes']]]] });
+    show(M_.win.g, .2, .4);
+    M_.tree.sel('as', .2);
+    bracketIn(M_);
+    const cur = rvCursor(p, 800, 700); cur.show(.3);
+    cur.move(...M_.at.cell('st'), m('st') - .5, .5); cur.click(m('st'));
+    M_.det.hi('st', m('st')); M_.det.set('st', 'Yes', m('st') + .2, .2);
+    cur.move(...M_.at.cell('sn'), m('st') + .7, .4); cur.click(m('st') + 1.1);
+    M_.det.hi('sn', m('st') + 1.1); M_.det.set('sn', 'Yes', m('st') + 1.2, .2);
+    const [cx, cy] = M_.at.cell('st');
+    rvCallout(p, cx + 120, cy + 14, cx + 300, cy - 40, 'Output Controls', m('oc'), { color: '#c2410c', size: 22 });
+    const t = rvTag(p, '預設只有位移：忘了打開 → 沒有應力結果', 1040, 200, { fill: RV.bad, size: 26 });
+    tw(t, { o: 1 }, m('def'), .4);
+  }],
+
+  ['solve', '求解與有效質量', (m, D) => {
+    const p = panel(0);
+    header(p, '③ 求解，檢查有效質量比', .1, 70, 80);
+    const M_ = rvMech(p, { hide: ['psd'], title: 'Details of "Solution Information"', split: 560, details: [['Solution Information', [['Solution Output', 'Solver Output']]]] });
+    show(M_.win.g, .2, .4);
+    bracketIn(M_);
+    const cur = rvCursor(p, 800, 700); cur.show(.3);
+    cur.move(...M_.at.solve(), .4, .6); cur.click(.9);
+    cur.move(...M_.at.row('si'), m('info') - .5, .5); cur.click(m('info')); M_.tree.sel('si', m('info'));
+    // the participation factor table in the graphics area
+    const sheet = G(M_.gfx, { o: 0 });
+    mk('rect', { x: 0, y: 0, width: M_.gw, height: M_.gh, fill: '#fff' }, sheet);
+    T(sheet, '***** PARTICIPATION FACTOR CALCULATION *****   Y  DIRECTION（示意數據）', { x: 20, y: 34, size: 18, fill: RV.uiInk, weight: 700, font: 'Menlo, Consolas, monospace' });
+    let cum = 0;
+    const rows = MODES.map(([f, r], i) => { cum += r; return [String(i + 1), sx(f, 1), sx(Math.sqrt(r * MASS), 4), sx(r * MASS, 4), sx(cum, 3)]; });
+    const tbl = rvTable(sheet, 20, 54, [['MODE', 90], ['FREQUENCY (Hz)', 200], ['PARTIC. FACTOR', 200], ['EFFECTIVE MASS', 200], ['CUMULATIVE MASS FRACTION', 300]], rows, { rh: 40, size: 19 });
+    show(sheet, m('info') + .3, .4);
+    tbl.hi(0, m('pf'));
+    const last = rows.length - 1;
+    const col = mk('rect', { x: 20 + 690, y: 54, width: 300, height: 40 * (rows.length + 1), fill: 'none', stroke: '#c2410c', 'stroke-width': 4 }, sheet);
+    put(col, { o: 0 }); tw(col, { o: 1 }, m('ratio'), .3);
+    tbl.hi(last, m('ok'));
+    const [ox, oy] = M_.at.g(20 + 690 + 150, 54 + 40 * (rows.length + 1) + 40);
+    const ok = rvTag(p, '0.955 ≥ 0.9  ✓', ox, oy, { fill: RV.stat, size: 28 }); tw(ok, { o: 1 }, m('ok') + .2, .4);
+    const lo = rvTag(p, '太低 → 提高 Range Maximum / 模態數，重解', ox - 40, oy + 60, { fill: RV.bad, size: 24 }); tw(lo, { o: 1 }, m('low'), .4);
+    cur.hide(m('ratio'));
+  }],
+
+  ['q2', '小測驗', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-setup', prompt: ['判斷對錯：'],
+    build: grid([
+      { parts: ['Random Vibration 要拖到 Modal 系統的 Solution 格子上'], ans: ['t'], why: '對。這樣 A6 Solution 才會接到 B5 Setup。' },
+      { parts: ['PSD 到 2000 Hz，模態只要找到 2000 Hz 就夠了'], ans: ['f'], why: '錯。建議涵蓋 1.5 倍，也就是 3000 Hz。' },
+      { parts: ['模態沒打開 Stress 輸出，隨機振動照樣有應力結果'], ans: ['f'], why: '錯。預設只有位移，要在模態的 Output Controls 打開 Stress、Strain。' },
+      { parts: ['激振方向的累積有效質量比太低，就要多抓模態'], ans: ['t'], why: '對。目標約 0.8～0.9 以上。' },
+    ], TF, { multi: false, text: true }),
+  }], done) }],
+
+  ['wrap', '重點整理', (m) => {
+    const p = panel(0);
+    header(p, '重點整理', .1, 140, 140);
+    [['Random Vibration 拖到 Modal 的 Solution（A6）上', 'w1'], ['材料要有楊氏模數 E 和密度 ρ', 'w2'], ['基座用 Fixed Support：PSD 只從這裡加入', 'w3'], ['模態涵蓋 1.5 × 最高頻率；打開 Stress / Strain', 'w4'], ['求解後檢查累積有效質量比（≥ 0.8～0.9）', 'w5']]
+      .forEach(([s, k], i) => rvTakeaway(p, i + 1, s, 240 + i * 110, m(k), { size: 32 }));
+  }],
+
+  ['final1', '本章練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-range', prompt: ['PSD 規格最高到 1000 Hz。模態分析的搜尋範圍至少要設到多少？'],
+    build: blanks([{ parts: ['Range Maximum = ', { box: '1500' }, ' Hz'], why: '1.5 × 1000 = 1500 Hz。', hint: '最高 PSD 頻率乘上 1.5。' }]),
+  }, {
+    id: 'p-mass', prompt: ['求解後，激振方向（Y）的累積有效質量比只有 0.55。下一步應該？'],
+    build: choice([['提高 Range Maximum 或模態數，重新求解模態'], ['把阻尼比調大'], ['把 PSD 的值調小'], ['不用管，直接看結果']], 0, '對。有效質量不夠，代表還有重要的模態沒抓到。',
+      [null, '阻尼影響峰值高低，不會增加抓到的模態。', 'PSD 是規格，不能為了湊數字去改。', '只抓到 55% 的質量，結果很可能低估。']),
+  }], done, '本章練習') }],
+  ['finish', '完成', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

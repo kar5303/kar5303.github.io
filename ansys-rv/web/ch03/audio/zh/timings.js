@@ -1,0 +1,296 @@
+window.TIMINGS = {
+ "intro": {
+  "dur": 4.296,
+  "marks": {
+   "sub": 1.077
+  },
+  "cues": [
+   [
+    0,
+    "\u7b2c\u4e09\u7ae0\u3002"
+   ],
+   [
+    1.077,
+    "\u641e\u61c2 ANSYS \u80cc\u5f8c\u7684\u539f\u7406\uff0c\u6a21\u614b\u758a\u52a0\u6cd5\u3002"
+   ]
+  ]
+ },
+ "modes": {
+  "dur": 19.128,
+  "marks": {
+   "beam": 1.93,
+   "m1": 7.017,
+   "m2": 9.43,
+   "m3": 12.629,
+   "modal": 15.178
+  },
+  "cues": [
+   [
+    0,
+    "\u7d50\u69cb\u4e0d\u662f\u4e00\u584a\u525b\u9ad4\u3002"
+   ],
+   [
+    1.93,
+    "\u50cf\u9019\u7247\u61f8\u81c2\u677f\uff0c\u5b83\u6709\u81ea\u5df1\u6700\u559c\u6b61\u632f\u52d5\u7684\u983b\u7387\uff0c\u53eb\u505a\u81ea\u7136\u983b\u7387\u3002"
+   ],
+   [
+    7.017,
+    "\u7b2c\u4e00\u500b\u6a21\u614b\uff0c\u6574\u7247\u4e00\u8d77\u64fa\u3002"
+   ],
+   [
+    9.43,
+    "\u7b2c\u4e8c\u500b\u6a21\u614b\uff0c\u4e2d\u9593\u591a\u4e86\u4e00\u500b\u5e7e\u4e4e\u4e0d\u52d5\u7684\u9ede\u3002"
+   ],
+   [
+    12.629,
+    "\u7b2c\u4e09\u500b\u6a21\u614b\uff0c\u5f4e\u6210\u66f4\u591a\u6bb5\u3002"
+   ],
+   [
+    15.178,
+    "\u627e\u51fa\u9019\u4e9b\u983b\u7387\u548c\u5f62\u72c0\uff0c\u5c31\u662f\u6a21\u614b\u5206\u6790\uff0cmodal\u3002"
+   ]
+  ]
+ },
+ "sdof": {
+  "dur": 12.528,
+  "marks": {
+   "base": 4.137,
+   "mass": 5.215,
+   "sweep": 7.013,
+   "peak": 9.77
+  },
+  "cues": [
+   [
+    0,
+    "\u6bcf\u4e00\u500b\u6a21\u614b\uff0c\u90fd\u53ef\u4ee5\u770b\u6210\u4e00\u500b\u7c21\u55ae\u7684\u5f48\u7c27\u8cea\u91cf\u7cfb\u7d71\u3002"
+   ],
+   [
+    4.137,
+    "\u5e95\u5ea7\u88ab\u6416\u52d5\uff0c\u4e0a\u9762\u7684\u8cea\u91cf\u8ddf\u8457\u52d5\u3002"
+   ],
+   [
+    7.013,
+    "\u7576\u6416\u52d5\u7684\u983b\u7387\uff0c\u6162\u6162\u63a5\u8fd1\u81ea\u7136\u983b\u7387\uff0c\u53cd\u61c9\u5c31\u88ab\u653e\u5927\uff0c\u9019\u53eb\u505a\u5171\u632f\u3002"
+   ]
+  ]
+ },
+ "q": {
+  "dur": 15.408,
+  "marks": {
+   "zt": 2.47,
+   "qf": 4.185,
+   "ex": 8.238,
+   "low": 12.608
+  },
+  "cues": [
+   [
+    0,
+    "\u653e\u5927\u591a\u5c11\u500d\uff0c\u7531\u963b\u5c3c\u6c7a\u5b9a\u3002"
+   ],
+   [
+    2.47,
+    "\u963b\u5c3c\u6bd4\u7528 \u03b6 \u8868\u793a\u3002"
+   ],
+   [
+    4.185,
+    "\u5171\u632f\u5cf0\u7684\u9ad8\u5ea6\uff0c\u5927\u7d04\u662f Q\uff0c\u7b49\u65bc\u4e00\u9664\u4ee5\u5169\u500d\u7684 \u03b6\u3002"
+   ],
+   [
+    8.238,
+    "\u963b\u5c3c\u6bd4\u767e\u5206\u4e4b\u4e8c\uff0cQ \u5c31\u662f\u4e8c\u5341\u4e94\uff0c\u4e5f\u5c31\u662f\u653e\u5927\u4e8c\u5341\u4e94\u500d\u3002"
+   ],
+   [
+    12.608,
+    "\u963b\u5c3c\u8d8a\u5c0f\uff0c\u5cf0\u5c31\u8d8a\u5c16\u3001\u8d8a\u9ad8\u3002"
+   ]
+  ]
+ },
+ "mult": {
+  "dur": 14.28,
+  "marks": {
+   "out": 2.577,
+   "h": 3.943,
+   "in": 5.649,
+   "shape": 7.498,
+   "far": 11.394
+  },
+  "cues": [
+   [
+    0,
+    "\u96a8\u6a5f\u632f\u52d5\u7684\u6838\u5fc3\u516c\u5f0f\u53ea\u6709\u4e00\u884c\u3002"
+   ],
+   [
+    2.577,
+    "\u8f38\u51fa\u7684 PSD\uff0c\u7b49\u65bc\u50b3\u905e\u51fd\u6578\u7684\u5e73\u65b9\uff0c\u4e58\u4e0a\u8f38\u5165\u7684 PSD\u3002"
+   ],
+   [
+    7.498,
+    "\u6240\u4ee5\u8f38\u5165\u5728\u5171\u632f\u983b\u7387\u9644\u8fd1\u7684\u90a3\u4e00\u6bb5\uff0c\u6703\u88ab\u5927\u5927\u653e\u5927\uff0c\u96e2\u5171\u632f\u5f88\u9060\u7684\u983b\u7387\uff0c\u5f71\u97ff\u5c31\u5c0f\u3002"
+   ]
+  ]
+ },
+ "rms": {
+  "dur": 11.28,
+  "marks": {
+   "rms": 2.27,
+   "ansys": 6.133
+  },
+  "cues": [
+   [
+    0,
+    "\u628a\u8f38\u51fa PSD \u7684\u9762\u7a4d\u958b\u6839\u865f\uff0c\u5c31\u5f97\u5230\u9019\u4e00\u9ede\u53cd\u61c9\u7684 RMS\uff0c\u4e5f\u5c31\u662f\u4e00\u500b \u03c3\u3002"
+   ],
+   [
+    6.133,
+    "ANSYS \u7b97\u51fa\u4f86\u7684\u4f4d\u79fb\u3001\u52a0\u901f\u5ea6\u548c\u61c9\u529b\uff0c\u9810\u8a2d\u90fd\u662f\u9019\u500b\u4e00\u500b \u03c3 \u7684\u503c\u3002"
+   ]
+  ]
+ },
+ "q1": {
+  "dur": 2.64,
+  "marks": {},
+  "cues": [
+   [
+    0,
+    "\u5c0f\u6e2c\u9a57\u3002"
+   ],
+   [
+    1.168,
+    "\u7b97\u7b97\u770b Q\u3002"
+   ]
+  ]
+ },
+ "miles": {
+  "dur": 24.048,
+  "marks": {
+   "eq": 4.512,
+   "ex": 12.549,
+   "ans": 16.299,
+   "s3": 18.17,
+   "use": 20.573
+  },
+  "cues": [
+   [
+    0,
+    "\u624b\u7b97\u7684\u6642\u5019\uff0c\u6709\u4e00\u500b\u5feb\u901f\u4f30\u7b97\u7684\u516c\u5f0f\uff0c\u53eb\u505a Miles \u516c\u5f0f\u3002"
+   ],
+   [
+    4.512,
+    "Grms \u5927\u7d04\u7b49\u65bc\uff0c\u6839\u865f\u88e1\u9762\uff0c\u4e8c\u5206\u4e4b pi\uff0c\u4e58\u81ea\u7136\u983b\u7387\uff0c\u4e58 Q\uff0c\u518d\u4e58\u5171\u632f\u983b\u7387\u90a3\u88e1\u7684\u8f38\u5165 PSD\u3002"
+   ],
+   [
+    12.549,
+    "\u4ee3\u5165\u4e00\u767e\u4e94\u5341\u8d6b\u8332\u3001Q \u7b49\u65bc\u4e8c\u5341\u4e94\u3001\u8f38\u5165\u96f6\u9ede\u96f6\u56db\uff0c\u5927\u7d04\u662f\u5341\u4e94\u9ede\u4e09\u4e94 g\u3002"
+   ],
+   [
+    18.17,
+    "\u4e09\u500b \u03c3\uff0c\u5927\u7d04\u56db\u5341\u516d g\u3002"
+   ],
+   [
+    20.573,
+    "\u5b83\u5f88\u9069\u5408\u7528\u4f86\u6aa2\u67e5 ANSYS \u7684\u7d50\u679c\u5408\u4e0d\u5408\u7406\u3002"
+   ]
+  ]
+ },
+ "multi": {
+  "dur": 19.224,
+  "marks": {
+   "each": 2.289,
+   "comb": 5.429,
+   "pf": 9.895,
+   "need": 13.568
+  },
+  "cues": [
+   [
+    0,
+    "\u771f\u5be6\u7684\u7d50\u69cb\u6709\u5f88\u591a\u500b\u6a21\u614b\u3002"
+   ],
+   [
+    2.289,
+    "ANSYS \u5c0d\u6bcf\u4e00\u500b\u6a21\u614b\uff0c\u505a\u4e00\u6b21\u525b\u624d\u7684\u8a08\u7b97\uff0c\u518d\u628a\u5b83\u5011\u5408\u8d77\u4f86\uff0c\u9019\u5c31\u53eb\u6a21\u614b\u758a\u52a0\u6cd5\uff0cmode superposition\u3002"
+   ],
+   [
+    9.895,
+    "\u6bcf\u500b\u6a21\u614b\u8ca2\u737b\u591a\u5c11\uff0c\u770b\u53c3\u8207\u56e0\u5b50\u548c\u6709\u6548\u8cea\u91cf\u3002"
+   ],
+   [
+    13.568,
+    "\u6240\u4ee5\u6a21\u614b\u8981\u6293\u5f97\u5920\u591a\uff0c\u6fc0\u632f\u65b9\u5411\u7684\u6709\u6548\u8cea\u91cf\u6bd4\uff0c\u6700\u597d\u8d85\u904e\u516b\u6210\u5230\u4e5d\u6210\u3002"
+   ]
+  ]
+ },
+ "q2": {
+  "dur": 3.48,
+  "marks": {},
+  "cues": [
+   [
+    0,
+    "\u518d\u4e00\u984c\u3002"
+   ],
+   [
+    1.059,
+    "Miles \u516c\u5f0f\u8981\u7528\u54ea\u500b\u983b\u7387\u7684\u8f38\u5165\uff1f"
+   ]
+  ]
+ },
+ "wrap": {
+  "dur": 21.792,
+  "marks": {
+   "w1": 1.165,
+   "w2": 6.849,
+   "w3": 11.234,
+   "w4": 15.142,
+   "end": 19.921
+  },
+  "cues": [
+   [
+    0,
+    "\u6574\u7406\u4e00\u4e0b\u3002"
+   ],
+   [
+    1.165,
+    "\u6bcf\u500b\u6a21\u614b\uff0c\u5c31\u50cf\u4e00\u500b\u5f48\u7c27\u8cea\u91cf\u7cfb\u7d71\uff0c\u5728\u81ea\u7136\u983b\u7387\u5171\u632f\uff0c\u653e\u5927 Q \u500d\u3002"
+   ],
+   [
+    6.849,
+    "\u8f38\u51fa PSD\uff0c\u7b49\u65bc\u50b3\u905e\u51fd\u6578\u5e73\u65b9\uff0c\u4e58\u8f38\u5165 PSD\u3002"
+   ],
+   [
+    11.234,
+    "Miles \u516c\u5f0f\uff0c\u53ef\u4ee5\u5feb\u901f\u4f30\u7b97\u4e00\u500b \u03c3 \u7684 Grms\u3002"
+   ],
+   [
+    15.142,
+    "ANSYS \u7528\u6a21\u614b\u758a\u52a0\uff0c\u6240\u4ee5\u6a21\u614b\u8981\u6293\u5920\uff0c\u6709\u6548\u8cea\u91cf\u6bd4\u8981\u5920\u9ad8\u3002"
+   ],
+   [
+    19.921,
+    "\u63a5\u8457\u505a\u672c\u7ae0\u7df4\u7fd2\u3002"
+   ]
+  ]
+ },
+ "final1": {
+  "dur": 1.32,
+  "marks": {},
+  "cues": [
+   [
+    0,
+    "\u672c\u7ae0\u7df4\u7fd2\u3002"
+   ]
+  ]
+ },
+ "finish": {
+  "dur": 5.328,
+  "marks": {},
+  "cues": [
+   [
+    0,
+    "\u505a\u5f97\u597d\uff0c\u7b2c\u4e09\u7ae0\u5b8c\u6210\u3002"
+   ],
+   [
+    2.261,
+    "\u4e0b\u4e00\u7ae0\uff0c\u958b\u59cb\u5728 ANSYS \u88e1\u5be6\u969b\u64cd\u4f5c\u3002"
+   ]
+  ]
+ }
+};

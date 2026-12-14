@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PSD 功率頻譜密度</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141c26'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-size='48' fill='%23f5b041'%3E∿%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../lib/zhtw.js"></script>
+<script src="../lib/rv.js"></script>
+<script src="audio/zh/timings.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 2, title: 'PSD 功率頻譜密度', minutes: 3, language: 'zh', next: '../ch03/index.html' };
+
+/* ---------- data ---------- */
+const WAVES = [[2, 1, '低頻'], [7, .7, '中頻'], [19, .45, '高頻']];   // cycles over the strip, amplitude, name
+const NAV = [[20, .01], [80, .04], [350, .04], [2000, .007]];          // NAVMAT P-9492, g²/Hz (calc_numbers.py: 6.06 Grms)
+const hump = f => .8 * Math.exp(-(((f - 14) / 9) ** 2)) + .35 * Math.exp(-(((f - 33) / 6) ** 2)) + .05;   // an illustrative PSD
+const LOGTICKS = { xt: [[10, '10'], [20, '20'], [50, '50'], [100, '100'], [200, '200'], [500, '500'], [1000, '1000'], [2000, '2000']],
+  yt: [[.001, '0.001'], [.01, '0.01'], [.1, '0.1']] };
+
+const BEATS = [
+  ['intro', 'PSD 功率頻譜密度', (m, D) => rvTitle(m, D, '第一單元 · 原理 · 第 2 章', 'PSD 功率頻譜密度', 'Power Spectral Density', '從頻率看振動，算出 Grms')],
+
+  ['sum', '很多正弦波疊在一起', (m, D) => {
+    const p = panel(0);
+    header(p, '隨機訊號 = 很多頻率的正弦波相加', .1, 140, 140);
+    const rows = WAVES.map(([f, a, name], k) => {
+      const y = 215 + k * 115;
+      const pl = rvPlot(p, { x: 260, y, w: 1100, h: 80, xr: [0, 1], yr: [-1.6, 1.6], grid: false, o: 0 });
+      const t0 = m('f' + (k + 1));
+      show(pl.g, t0, .3);
+      draw(pl.line(pl.sample(t => a * Math.sin(2 * Math.PI * f * t + k), 400), { stroke: [RV.modal, RV.out, COL.task][k], 'stroke-width': 3 }), t0, .9, lin);
+      rvText(p, name, 220, y + 50, t0, { size: 28, fill: [RV.modal, RV.out, COL.task][k], anchor: 'end', weight: 700 });
+      if (k) rvText(p, '+', 1400, y - 8, t0, { size: 44, fill: COL.dim, anchor: 'middle', weight: 700 });
+      return pl;
+    });
+    const y = 590;
+    path(p, `M260 ${y - 28}H1360`, { stroke: COL.dim, 'stroke-width': 3 }, { o: 0 });
+    show(p.lastChild, m('sum'), .3);
+    rvText(p, '＝', 220, y + 60, m('sum'), { size: 40, fill: COL.chalk, anchor: 'end', weight: 700 });
+    const pl = rvPlot(p, { x: 260, y, w: 1100, h: 120, xr: [0, 1], yr: [-2.4, 2.4], grid: false, o: 0 });
+    show(pl.g, m('sum'), .3);
+    const sum = t => WAVES.reduce((s, [f, a], k) => s + a * Math.sin(2 * Math.PI * f * t + k), 0);
+    draw(pl.line(pl.sample(sum, 600), { stroke: RV.inp, 'stroke-width': 3 }), m('sum') + .1, 1.2, lin);
+    rvText(p, '看起來很亂', 1380, y + 70, m('sum') + 1, { size: 26, fill: RV.inp, weight: 700 });
+  }],
+
+  ['spec', '換成頻率來看', (m, D) => {
+    const p = panel(0);
+    header(p, '橫軸換成頻率：每個頻率帶多少能量？', .1, 140, 140);
+    const pl = rvPlot(p, { x: 200, y: 220, w: 1180, h: 400, xr: [0, 50], yr: [0, 1], xt: [[0, '0'], [10, '10'], [20, '20'], [30, '30'], [40, '40'], [50, '50']], yt: [], xl: '頻率 f（Hz）', yl: '能量（均方值）', o: 0 });
+    show(pl.g, m('axis'), .5);
+    // the three waves of the last beat as three bars: a sine of amplitude A carries a mean square of A²/2
+    WAVES.forEach(([f, a, name], k) => {
+      const r = mk('rect', { x: pl.X(f) - 9, y: pl.Y(a * a / 2), width: 18, height: pl.Y(0) - pl.Y(a * a / 2), fill: [RV.modal, RV.out, COL.task][k] }, p);
+      put(r, { o: 0 }); tw(r, { o: 1 }, m('bars') + k * .3, .4);
+      const lb = rvText(p, name, pl.X(f), pl.Y(a * a / 2) - 14, m('bars') + k * .3, { size: 22, fill: [RV.modal, RV.out, COL.task][k], anchor: 'middle', weight: 700 });
+      tw(r, { o: 0 }, m('many'), .4); hide(lb, m('many'), .4);
+    });
+    // finer and finer: many thin bars, then the curve
+    const many = G(p, { o: 0 });
+    for (let i = 0; i < 100; i++) { const f = .25 + i * .5, v = hump(f) * .9; mk('rect', { x: pl.X(f) - 2.2, y: pl.Y(v), width: 4.4, height: pl.Y(0) - pl.Y(v), fill: RV.inp, opacity: .55 }, many); }
+    show(many, m('many'), .8);
+    const cv = pl.line(pl.sample(f => hump(f) * .9, 200), { stroke: RV.inp, 'stroke-width': 5 });
+    draw(cv, m('psd'), 1.2);
+    const tag = rvTag(p, 'PSD  功率頻譜密度', 980, 300, { fill: RV.inp, size: 34 });
+    tw(tag, { o: 1 }, m('psd') + .6, .4);
+    rvText(p, 'Power Spectral Density', 980, 360, m('psd') + .8, { size: 26, fill: COL.dim, anchor: 'middle', font: MATH });
+  }],
+
+  ['units', '單位 g²/Hz', (m, D) => {
+    const p = panel(0);
+    header(p, 'PSD 的單位', .1, 140, 140);
+    const pl = rvPlot(p, { x: 160, y: 230, w: 700, h: 380, xr: [0, 50], yr: [0, 1], xt: [[0, '0'], [10, '10'], [20, '20'], [30, '30'], [40, '40'], [50, '50']], yt: [], xl: '頻率 Hz', yl: 'PSD' });
+    show(pl.line(pl.sample(f => hump(f) * .9, 200), { stroke: RV.inp, 'stroke-width': 4 }, { o: 0 }), .2, .4);
+    const u = G(p, { x: 1180, y: 330, o: 0 });
+    T(u, 'g²', { x: -70, size: 96, fill: COL.chalk, anchor: 'middle', weight: 700, font: MATH });
+    T(u, '/ Hz', { x: 70, size: 96, fill: COL.chalk, anchor: 'middle', weight: 700, font: MATH });
+    show(u, .3, .5);
+    const b1 = path(p, 'M1060 360Q1060 380 1080 380H1140Q1160 380 1160 395', { stroke: RV.stat, 'stroke-width': 3 }, { d: 0 });
+    draw(b1, m('g2'), .4);
+    rvText(p, 'g²：均方值', 1000, 450, m('g2') + .2, { size: 32, fill: RV.stat, weight: 700 });
+    rvText(p, '（平方後的平均）', 1000, 494, m('g2') + .4, { size: 26, fill: COL.dim });
+    const b2 = path(p, 'M1250 360Q1250 380 1270 380H1300', { stroke: COL.task, 'stroke-width': 3 }, { d: 0 });
+    draw(b2, m('perhz'), .4);
+    rvText(p, '/Hz：密度', 1000, 570, m('perhz') + .2, { size: 32, fill: COL.task, weight: 700 });
+    rvText(p, '每 1 Hz 寬度裡分到多少', 1000, 614, m('perhz') + .4, { size: 26, fill: COL.dim });
+    // one 1-Hz-wide strip under the curve
+    const f0 = 14, v = hump(f0) * .9;
+    const strip = mk('rect', { x: pl.X(f0), y: pl.Y(v), width: pl.X(f0 + 1) - pl.X(f0), height: pl.Y(0) - pl.Y(v), fill: COL.task }, p);
+    put(strip, { o: 0 }); tw(strip, { o: .9 }, m('perhz') + .3, .4);
+    rvCallout(p, pl.X(f0 + .5), pl.Y(v * .5), pl.X(30), pl.Y(.85), '1 Hz 寬', m('perhz') + .6, { color: COL.task });
+  }],
+
+  ['area', '面積 = RMS²', (m, D) => {
+    const p = panel(0);
+    header(p, '最重要的性質', .1, 140, 140);
+    const pl = rvPlot(p, { x: 200, y: 220, w: 900, h: 380, xr: [0, 50], yr: [0, 1], xt: [[0, '0'], [10, '10'], [20, '20'], [30, '30'], [40, '40'], [50, '50']], yt: [], xl: '頻率 Hz', yl: 'PSD  g²/Hz' });
+    const pts = pl.sample(f => hump(f) * .9, 200);
+    const ar = pl.area(pts, RV.inp, 0); tw(ar, { o: .45 }, m('area'), .8);
+    show(pl.line(pts, { stroke: RV.inp, 'stroke-width': 4 }, { o: 0 }), .2, .4);
+    rvText(p, '面積', pl.X(18), pl.Y(.3), m('area') + .4, { size: 40, fill: COL.chalk, anchor: 'middle', weight: 800 });
+    const e1 = M(p, ['面積 = RMS²'], { x: 1340, y: 330, size: 46, fill: COL.chalk, o: 0 });
+    show(e1, m('area') + .6, .5);
+    rvText(p, '（單位 g²）', 1340, 380, m('area') + .8, { size: 26, fill: COL.dim, anchor: 'middle' });
+    const e2 = M(p, ['Grms = √面積'], { x: 1340, y: 500, size: 50, fill: RV.stat, o: 0 });
+    show(e2, m('sqrt'), .5);
+    const tag = rvTag(p, '整個振動有多強', 1340, 580, { fill: RV.stat, size: 28 });
+    tw(tag, { o: 1 }, m('sqrt') + .6, .4);
+  }],
+
+  ['flat', '例：平坦 PSD', (m, D) => {
+    const p = panel(0);
+    header(p, '例：平坦的 PSD', .1, 140, 140);
+    const pl = rvPlot(p, { x: 200, y: 230, w: 900, h: 360, xr: [0, 2200], yr: [0, .015], xt: [[0, '0'], [500, '500'], [1000, '1000'], [1500, '1500'], [2000, '2000']], yt: [[0, '0'], [.005, '0.005'], [.01, '0.01']], xl: '頻率 Hz', yl: 'PSD  g²/Hz' });
+    const r = mk('rect', { x: pl.X(20), y: pl.Y(.01), width: pl.X(2000) - pl.X(20), height: pl.Y(0) - pl.Y(.01), fill: RV.inp }, p);
+    put(r, { o: 0 }); tw(r, { o: .35 }, m('flat'), .5);
+    draw(pl.line([[20, 0], [20, .01], [2000, .01], [2000, 0]], { stroke: RV.inp, 'stroke-width': 4 }), m('flat'), .9);
+    const wy = pl.Y(.0125);
+    const wa = path(p, `M${pl.X(20)} ${wy}H${pl.X(2000)}M${pl.X(20) + 14} ${wy - 10}L${pl.X(20)} ${wy}L${pl.X(20) + 14} ${wy + 10}M${pl.X(2000) - 14} ${wy - 10}L${pl.X(2000)} ${wy}L${pl.X(2000) - 14} ${wy + 10}`, { stroke: COL.chalk, 'stroke-width': 3 }, { d: 0 });
+    draw(wa, m('w'), .5);
+    const wl = rvTag(p, '寬 = 2000 − 20 = 1980 Hz', pl.X(1010), wy - 34, { fill: COL.board, ink: COL.chalk, size: 26 }); tw(wl, { o: 1 }, m('w') + .2, .4);
+    rvText(p, '高 = 0.01', pl.X(2000) + 16, pl.Y(.007), m('flat') + .6, { size: 26, fill: RV.inp, weight: 700 });
+    const lines = [['面積 = 1980 × 0.01', COL.chalk, 'a'], ['= 19.8 g²', COL.chalk, 'a'], ['Grms = √19.8', RV.stat, 'g'], ['≈ 4.45 g', RV.stat, 'g']];
+    lines.forEach(([s, c, k], i) => { const e = M(p, [s], { x: 1180, y: 320 + i * 72, size: 40, fill: c, anchor: 'start', o: 0 }); show(e, m(k) + (i % 2) * .5, .5); });
+  }],
+
+  ['q1', '小測驗', () => {
+    const p = panel(0);
+    const pl = rvPlot(p, { x: 360, y: 170, w: 880, h: 300, xr: [0, 600], yr: [0, .06], xt: [[0, '0'], [100, '100'], [200, '200'], [300, '300'], [400, '400'], [500, '500'], [600, '600']], yt: [[0, '0'], [.02, '0.02'], [.04, '0.04']], xl: '頻率 Hz', yl: 'PSD  g²/Hz' });
+    const r = mk('rect', { x: pl.X(100), y: pl.Y(.04), width: pl.X(500) - pl.X(100), height: pl.Y(0) - pl.Y(.04), fill: RV.inp }, p); put(r, { o: 0 }); tw(r, { o: .35 }, .2, .4);
+    show(pl.line([[100, 0], [100, .04], [500, .04], [500, 0]], { stroke: RV.inp, 'stroke-width': 4 }, { o: 0 }), .1, .4);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-grms', prompt: ['平坦 PSD：100～500 Hz，高度 0.04 g²/Hz。'],
+    build: blanks([
+      { parts: ['面積 = ', { box: '16' }, ' g²'], why: '寬 400 Hz × 高 0.04 g²/Hz = 16 g²。', hint: '面積 = 寬 × 高，寬是 500 − 100。' },
+      { parts: ['Grms = ', { box: '4' }, ' g'], why: '√16 = 4 g。', hint: 'Grms 是面積開根號。' },
+    ]),
+  }], done) }],
+
+  ['loglog', '對數座標與 dB/oct', (m, D) => {
+    const p = panel(0);
+    header(p, '實際規格：畫在對數座標上', .1, 140, 140);
+    const pl = rvPlot(p, { x: 200, y: 220, w: 860, h: 400, xr: [10, 3000], yr: [.001, .1], xlog: true, ylog: true, ...LOGTICKS, xl: '頻率 Hz（對數）', yl: 'PSD  g²/Hz（對數）', fs: 20 });
+    show(pl.back, m('log'), .3);
+    draw(pl.line(NAV, { stroke: RV.inp, 'stroke-width': 5 }), .3, 1.4);
+    // one octave: f doubles
+    const oy = pl.Y(.0026);
+    const ob = path(p, `M${pl.X(100)} ${oy - 12}V${oy}H${pl.X(200)}V${oy - 12}`, { stroke: COL.chalk, 'stroke-width': 3 }, { d: 0 });
+    draw(ob, m('oct'), .5);
+    rvText(p, '100 → 200 Hz：一個八度（×2）', pl.X(141), oy + 34, m('oct') + .2, { size: 22, anchor: 'middle', weight: 700 });
+    // the slopes
+    const up = pl.line([[20, .01], [80, .04]], { stroke: RV.stat, 'stroke-width': 10, 'stroke-opacity': .7 });
+    draw(up, m('plus3'), .6);
+    const dn = pl.line([[350, .04], [2000, .007]], { stroke: RV.bad, 'stroke-width': 10, 'stroke-opacity': .7 });
+    draw(dn, m('minus3'), .8);
+    const c1 = G(p, { o: 0 });
+    T(c1, '+3 dB/oct', { x: 1110, y: 320, size: 38, fill: RV.stat, weight: 800, font: MATH });
+    T(c1, '頻率 ×2 → PSD 約 ×2', { x: 1110, y: 368, size: 28, fill: COL.chalk, weight: 600 });
+    show(c1, m('plus3') + .2, .4);
+    const c2 = G(p, { o: 0 });
+    T(c2, '−3 dB/oct', { x: 1110, y: 470, size: 38, fill: RV.bad, weight: 800, font: MATH });
+    T(c2, '頻率 ×2 → PSD 約 ×½', { x: 1110, y: 518, size: 28, fill: COL.chalk, weight: 600 });
+    show(c2, m('minus3') + .2, .4);
+    rvText(p, 'dB = 10·log₁₀(比值)，3 dB ≈ 2 倍', 1110, 600, m('slope') + .3, { size: 24, fill: COL.dim });
+  }],
+
+  ['table', '轉折點表格', (m, D) => {
+    const p = panel(0);
+    header(p, '用轉折點描述規格', .1, 140, 140);
+    const pl = rvPlot(p, { x: 170, y: 220, w: 680, h: 380, xr: [10, 3000], yr: [.001, .1], xlog: true, ylog: true, xt: [[10, '10'], [100, '100'], [1000, '1000']], yt: LOGTICKS.yt, xl: '頻率 Hz', yl: 'PSD  g²/Hz', fs: 20 });
+    show(pl.line(NAV, { stroke: RV.inp, 'stroke-width': 5 }, { o: 0 }), .2, .4);
+    const rows = [['20', '0.01'], ['80', '0.04'], ['350', '0.04'], ['2000', '0.007']];
+    // a board-style table
+    const tx = 980, ty = 240, rh = 62, cw = [220, 260];
+    const tb = G(p, { o: 0 }); show(tb, .3, .4);
+    mk('rect', { x: tx, y: ty, width: cw[0] + cw[1], height: rh, fill: '#223047' }, tb);
+    T(tb, '頻率 (Hz)', { x: tx + cw[0] / 2, y: ty + 41, size: 26, anchor: 'middle', weight: 700, fill: COL.dim });
+    T(tb, 'PSD (g²/Hz)', { x: tx + cw[0] + cw[1] / 2, y: ty + 41, size: 26, anchor: 'middle', weight: 700, fill: COL.dim, font: MATH });
+    rows.forEach(([f, v], i) => {
+      const y = ty + rh * (i + 1), t0 = m('tbl') + i * .45;
+      const g = G(p, { o: 0 });
+      mk('rect', { x: tx, y, width: cw[0] + cw[1], height: rh, fill: i % 2 ? '#18222f' : '#1c2838', stroke: '#2a3a50' }, g);
+      T(g, f, { x: tx + cw[0] / 2, y: y + 42, size: 32, anchor: 'middle', font: MATH, weight: 600 });
+      T(g, v, { x: tx + cw[0] + cw[1] / 2, y: y + 42, size: 32, anchor: 'middle', font: MATH, weight: 600, fill: RV.inp });
+      show(g, t0, .3);
+      const d = mk('circle', { cx: pl.X(+f), cy: pl.Y(+v), r: 11, fill: COL.task, stroke: COL.board, 'stroke-width': 3 }, p);
+      put(d, { o: 0, s: .2 }); tw(d, { o: 1, s: 1 }, t0, .4, back);
+      T(p, String(i + 1), { x: pl.X(+f), y: pl.Y(+v) - 20, size: 20, anchor: 'middle', fill: COL.task, weight: 800, o: 0 });
+      show(p.lastChild, t0, .3);
+    });
+    const a = rvTag(p, '→ 輸入 ANSYS 的 Tabular Data', 1225, 600, { fill: RV.out, size: 28 });
+    tw(a, { o: 1 }, m('ansys'), .4);
+    const t = rvTag(p, '總強度 ≈ 6.06 Grms', 510, 700, { fill: RV.stat, size: 32 });
+    tw(t, { o: 1 }, m('total'), .4);
+    rvText(p, '這組轉折點是常見的 NAVMAT P-9492 篩選規格', 1225, 700, m('total') + .4, { size: 22, fill: COL.dim, anchor: 'middle' });
+  }],
+
+  ['q2', '小測驗', () => {
+    const p = panel(0);
+    const pl = rvPlot(p, { x: 360, y: 160, w: 880, h: 320, xr: [10, 3000], yr: [.001, .1], xlog: true, ylog: true, ...LOGTICKS, xl: '頻率 Hz', yl: 'PSD', fs: 18 });
+    show(pl.line(NAV, { stroke: RV.inp, 'stroke-width': 4 }, { o: 0 }), .1, .4);
+    show(pl.line([[350, .04], [2000, .007]], { stroke: RV.bad, 'stroke-width': 9, 'stroke-opacity': .7 }, { o: 0 }), .3, .4);
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-slope', prompt: ['紅色這段是 −3 dB/oct。頻率加倍時，PSD 大約變成多少？'],
+    build: choice([['約一半'], ['約兩倍'], ['不變'], ['少 3 g²/Hz']], 0, '對。−3 dB 約等於 ×½，所以頻率每加倍，PSD 約減半。',
+      [null, '+3 dB/oct 才是加倍；這段往右下降。', '不變是 0 dB/oct 的平台段。', 'dB 是比值，不是減掉一個固定的量。']),
+  }], done) }],
+
+  ['wrap', '重點整理', (m) => {
+    const p = panel(0);
+    header(p, '重點整理', .1, 140, 150);
+    [['PSD：振動能量在各頻率的分佈，單位 g²/Hz', 'w1'], ['Grms = √(PSD 曲線下面積)', 'w2'], ['+3 dB/oct：頻率 ×2 → PSD 約 ×2', 'w3'], ['規格 = 轉折點表格（頻率, PSD），可直接輸入 ANSYS', 'w4']]
+      .forEach(([s, k], i) => rvTakeaway(p, i + 1, s, 270 + i * 120, m(k)));
+  }],
+
+  ['final1', '本章練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-ratio', prompt: ['規格 A：20～2000 Hz 平坦 0.01 g²/Hz。規格 B：同樣頻寬，平坦 0.04 g²/Hz。B 的 Grms 是 A 的幾倍？'],
+    build: choice([['2 倍'], ['4 倍'], ['16 倍'], ['一樣']], 0, '對。面積是 4 倍，Grms 是面積開根號，所以 √4 = 2 倍。',
+      [null, '4 倍是面積（均方值）的比；Grms 還要開根號。', '16 倍是把 4 倍又平方了，方向反了。', 'PSD 高度不同，面積就不同。']),
+  }, {
+    id: 'p-grms', prompt: ['平坦 PSD：50～850 Hz，高度 0.02 g²/Hz。它的 Grms 是多少？'],
+    build: blanks([{ parts: ['Grms = ', { box: '4' }, ' g'], why: '面積 = 800 × 0.02 = 16 g²，√16 = 4 g。', hint: '先算面積：寬 850 − 50，再乘高 0.02，最後開根號。' }]),
+  }], done, '本章練習') }],
+  ['finish', '完成', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>

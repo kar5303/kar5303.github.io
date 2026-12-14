@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANSYS 隨機振動分析：從零開始</title>
+<meta name="claude:search" content="A five-chapter narrated, animated lesson book in Traditional Chinese that teaches random vibration analysis in ANSYS Workbench. Lessons explain statistics, PSD and Grms, mode superposition and Miles' equation, then walk through recreated Workbench and Mechanical screens step by step. Each chapter has voice-over, captions, quick checks and practice questions.">
+<meta name="description" content="五章有聲動畫課：隨機振動的原理、PSD、模態疊加，以及 ANSYS Workbench 的實際操作步驟。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141c26'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-size='48' fill='%23f5b041'%3E∿%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="lib/units.css">
+<link rel="stylesheet" href="lib/contents.css">
+<script src="lib/units.js"></script>
+<script src="lib/contents.js"></script>
+<script src="unit-art.js"></script>
+<script>window.ZHTW_COVER = true;</script>
+<script src="lib/zhtw.js"></script>
+<!-- <script src="refs.js"></script>  a book that cites works: its reference list, built by the skill's scripts/refs.py -->
+<link rel="expect" href="#ch01" blocking="render">
+<style>
+:root { --page: #0b1017; --board: #141c26; --panel: #1b2532; --edge: #33445a;
+  --chalk: #eef1f5; --dim: #9aa8b8; --faint: #4f6074; --task: #f5b041; --quiz: #5cc8f0; --good: #7fd8a4;
+  --top-bg: rgba(20, 28, 38, .92); --top-line: #26344a; }
+body { font-family: "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei", "Avenir Next", "Segoe UI", sans-serif; }
+#cover h1 { font-family: inherit; font-weight: 800; letter-spacing: .02em; }
+</style>
+<!-- The book's own look, if it differs from the chalkboard: override the tokens of lib/contents.css here. A light look
+     sets them all, since the chapter cards (--panel) and their text (--chalk, --dim) change together, and replaces the
+     chalkboard's dark vignette (body::before); the notebook books' cover (site/physics-notebook/) draws lined paper there:
+<style>
+:root { --page: #d9d3c4; --board: #fcfaf3; --panel: #fffdf8; --edge: #d4ccb8;
+  --chalk: #26241f; --dim: #6c665a; --faint: #a39b8a; --task: #c4327a; --quiz: #2a7dbb; --good: #2f8a54;
+  --top-bg: rgba(252, 250, 243, .9); --top-line: #ddd5c3; --lift: rgba(60, 50, 30, .18); color-scheme: light; }
+body::before { background: none; }
+</style> -->
+</head>
+<body>
+<section id="cover">
+  <div class="chalk" aria-hidden="true"><!-- a few faint formulas or phrases from the book, drawn in chalk -->
+    <span style="left:7%;top:13%;--d:1.6">Grms = √(PSD 面積)</span>
+    <span style="right:8%;top:17%;--d:1.9">Q = 1 / (2ζ)</span>
+    <span style="left:5%;bottom:20%;--d:2.2">±3σ → 99.73%</span>
+    <span style="right:6%;bottom:15%;--d:2.5">S_out = |H|² · S_in</span>
+  </div>
+  <svg class="mascot draw" id="guide" width="210" height="147" aria-hidden="true"></svg>
+  <h1>ANSYS 隨機振動分析</h1>
+  <p class="kicker">Random Vibration · 從零開始的有聲動畫課</p>
+  <p class="lede">先用三章弄懂原理：隨機振動、PSD、模態疊加；再用兩章一步一步跟著 ANSYS Workbench 操作：建立模態、輸入 PSD、求解、讀懂 1σ／3σ 結果。每章都有隨堂小測與練習。</p>
+  <div class="acts">
+    <a class="btn go" href="#contents" data-t="open">Open the book<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5 11.5 8 6 13.5 4.6 12.1 8.7 8 4.6 3.9z"/></svg></a>
+    <a class="btn quiet" id="resume" hidden></a>
+  </div>
+  <p class="meta" id="meta"></p>
+</section>
+
+<main id="contents">
+  <header class="top">
+    <a class="home" href="#book" aria-label="Back to the cover" data-t-label="toCover"><svg class="mascot" id="guideSmall" width="52" height="36" aria-hidden="true"></svg><strong>ANSYS 隨機振動分析</strong></a>
+    <span class="prog" id="prog"></span>
+  </header>
+  <div id="units"></div>
+  <p class="refs-more" id="refsMore" hidden><a href="#references"><b data-t="references">References</b><span id="refsCount"></span><i data-t="viewAll">View all →</i></a></p>
+</main>
+
+<main id="refpage" aria-labelledby="refsTitle">
+  <header class="top">
+    <a class="back" href="#contents" data-t="backToContents">← Contents</a>
+    <span class="rp-book" id="rpBook"></span>
+  </header>
+  <section class="refs" id="references">
+    <h1 id="refsTitle" tabindex="-1" data-t="references">References</h1>
+    <p class="lead" data-t="refsLead">Every work cited in the lessons.</p>
+    <ol id="refList"></ol>
+  </section>
+</main>
+
+<script>
+// Units and chapters are numbered in order from start (a book whose scope starts mid-way, e.g. at unit 3, chapter 9,
+// keeps the original numbers). Add a chapter here when its lesson is ready.
+Contents.book({
+  start: { unit: 1, chapter: 1 },
+  units: [   // [unit title, [[chapter title, minutes], ...]]
+    ['原理', [['什麼是隨機振動', 3], ['PSD 功率頻譜密度', 3], ['原理：模態疊加', 4]]],
+    ['ANSYS 操作', [['ANSYS 操作（一）：建立模態分析', 4], ['ANSYS 操作（二）：PSD、求解與結果', 4]]],
+  ],
+  hues: ['#5cc8f0', '#f5b041'],   // one colour per unit, cycling
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANSYS 操作（二）：PSD、求解與結果</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141c26'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-size='48' fill='%23f5b041'%3E∿%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../lib/engine.css">
+<link rel="expect" href="#bar" blocking="render"><!-- hold the first frame until the player exists, so the page transition can run -->
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="../lib/zhtw.js"></script>
+<script src="../lib/rv.js"></script>
+<script src="audio/zh/timings.js"></script>
+<script>
+'use strict';
+const CHAPTER = { number: 5, title: 'ANSYS 操作（二）：PSD、求解與結果', minutes: 4, language: 'zh' };
+
+/* ---------- data (tools/ansys-rv/calc_numbers.py) ---------- */
+const NAV = [[20, .01], [80, .04], [350, .04], [2000, .007]];
+const NAVT = [['20', '0.01'], ['80', '0.04'], ['350', '0.04'], ['2000', '0.007']];
+const navAt = f => rvLogInterp(NAV, f);
+// an illustrative response PSD at the mass: mostly the first mode, a little of the third
+const resp = f => navAt(f) * (rvH2(f, 150, .02) * .96 + .02 * rvH2(f, 940, .02) + .01 * rvH2(f, 2632, .02));
+const D1 = .169;   // mm, 1σ deformation of the mass relative to the base (15.3 g at 150 Hz)
+
+function bracketIn(M, s = 1.1) { return rvBracket(M.gfx, M.gw / 2 - 30, M.gh / 2 + 44, { s }); }
+const fixedBlue = br => { for (const f of [br.F.baseFront, br.F.baseSide]) f.setAttribute('fill', '#2563eb'); };
+
+const BEATS = [
+  ['intro', 'ANSYS 操作（二）', (m, D) => rvTitle(m, D, '第二單元 · ANSYS 操作 · 第 5 章', 'ANSYS 操作（二）：PSD、求解與結果', 'PSD Base Excitation · Results', '輸入、求解，再正確地讀懂結果')],
+
+  ['settings', 'Analysis Settings', (m, D) => {
+    const p = panel(0);
+    header(p, '④ Random Vibration 的 Analysis Settings', .1, 70, 80);
+    const M_ = rvMech(p, { hide: ['psd', 'mat', 'pre', 'as', 'fix', 'sol', 'si'], rh: 26, drh: 26, split: 310, title: 'Details of "Analysis Settings"', details: [
+      ['Options', [['Number of Modes to Use', 'All', 'nm'], ['Exclude Insignificant Modes', 'No']]],
+      ['Output Controls', [['Calculate Velocity', 'No'], ['Calculate Acceleration', 'No', 'acc']]],
+      ['Damping Controls', [['Constant Damping', 'Program Controlled', 'cd'], ['Damping Ratio', '1.e-002', 'dr'], ['Stiffness Coefficient', '0.']]]] });
+    show(M_.win.g, .2, .4);
+    fixedBlue(bracketIn(M_));
+    const cur = rvCursor(p, 800, 700); cur.show(.3);
+    cur.move(...M_.at.row('ras'), .4, .6); cur.click(1.1); M_.tree.sel('ras', 1.1);
+    M_.det.hi('nm', m('modes'), 1.6);
+    cur.move(...M_.at.cell('dr'), m('def') - .5, .5);
+    M_.det.hi('dr', m('def'));
+    rvCallout(p, M_.at.cell('dr')[0] + 120, M_.at.cell('dr')[1], M_.at.cell('dr')[0] + 280, M_.at.cell('dr')[1] - 60, '預設 1%', m('def') + .3, { color: '#c2410c', size: 22 });
+    cur.move(...M_.at.cell('cd'), m('man') - .5, .5); cur.click(m('man'));
+    M_.det.hi('cd', m('man')); M_.det.set('cd', 'Manual', m('man') + .2, .3);
+    cur.move(...M_.at.cell('dr'), m('val') - .4, .4); cur.click(m('val'));
+    M_.det.set('dr', '0.02', m('val') + .2, .3);
+    const t = rvTag(p, '阻尼 → 決定共振峰高度（Q = 1/2ζ）', 1040, 200, { fill: COL.task, size: 26 });
+    tw(t, { o: 1 }, m('why'), .4);
+    cur.move(...M_.at.cell('acc'), m('acc') - .5, .5); cur.click(m('acc'));
+    M_.det.hi('acc', m('acc')); M_.det.set('acc', 'Yes', m('acc') + .2, .2);
+    const t2 = rvTag(p, '要看加速度：Calculate Acceleration = Yes', 1040, 260, { fill: RV.out, size: 24 });
+    tw(t2, { o: 1 }, m('acc') + .3, .4);
+  }],
+
+  ['insert', '插入 PSD 負載', (m, D) => {
+    const p = panel(0);
+    header(p, '④ 插入 PSD G Acceleration', .1, 70, 80);
+    const M_ = rvMech(p, { hide: ['psd'], title: 'Details of "PSD G Acceleration"', details: [
+      ['Scope', [['Boundary Condition', '', 'bc']]],
+      ['Definition', [['Load Data', 'Tabular Data'], ['Direction', 'X Axis', 'dir'], ['Suppressed', 'No']]]] });
+    show(M_.win.g, .2, .4);
+    const br = bracketIn(M_); fixedBlue(br);
+    const cur = rvCursor(p, 800, 700); cur.show(.3);
+    const [rx, ry] = M_.at.row('rv');
+    cur.move(rx, ry, m('rc') - .6, .6); cur.click(m('rc')); M_.tree.sel('rv', m('rc'));
+    const menu = rvMenu(p, rx + 30, ry + 6, [['Insert', 'ins', true], ['Solve'], ['Rename']], { w: 200 });
+    tw(menu.g, { o: 1 }, m('rc') + .1, .15); menu.hi('ins', m('ins') - .2);
+    const sub = rvMenu(p, rx + 232, ry + 10, [['PSD Acceleration'], ['PSD G Acceleration', 'g'], ['PSD Velocity'], ['PSD Displacement']], { w: 250 });
+    tw(sub.g, { o: 1 }, m('ins'), .15);
+    cur.move(rx + 300, ry + 60, m('ins'), .5); sub.hi('g', m('ins') + .5); cur.click(m('ins') + .6);
+    tw(menu.g, { o: 0 }, m('ins') + .8, .2); tw(sub.g, { o: 0 }, m('ins') + .8, .2);
+    M_.tree.unsel('rv', m('ins') + .8);
+    M_.tree.insert('psd', 'PSD G Acceleration', 2, 'psd', 'ras', m('ins') + .8);
+    cur.move(...M_.at.cell('bc'), m('bc') - .5, .5); cur.click(m('bc'));
+    M_.det.hi('bc', m('bc')); M_.det.set('bc', 'All Fixed Supports', m('bc') + .2, .5);
+    cur.move(...M_.at.cell('dir'), m('dir') - .5, .5); cur.click(m('dir'));
+    M_.det.hi('dir', m('dir')); M_.det.set('dir', 'Y Axis', m('dir') + .2, .3);
+    // the excitation arrow at the base, along Y
+    const [ax, ay] = M_.at.g(M_.gw / 2 - 30 + 120, M_.gh / 2 + 44 + 150);
+    const arr = path(p, `M${ax} ${ay}L${ax + 90} ${ay + 52}M${ax + 70} ${ay + 54}L${ax + 92} ${ay + 53}L${ax + 82} ${ay + 34}M${ax} ${ay}L${ax - 90} ${ay - 52}M${ax - 70} ${ay - 54}L${ax - 92} ${ay - 53}L${ax - 82} ${ay - 34}`, { stroke: '#d9480f', 'stroke-width': 6 }, { d: 0 });
+    draw(arr, m('dir') + .4, .5);
+    rvText(p, 'Y 方向激振', ax + 100, ay + 90, m('dir') + .7, { size: 24, fill: '#d9480f', weight: 800 });
+  }],
+
+  ['table', '輸入 PSD 表格', (m, D) => {
+    const p = panel(0);
+    header(p, '④ Tabular Data：輸入規格表', .1, 70, 80);
+    const M_ = rvMech(p, { title: 'Details of "PSD G Acceleration"', details: [
+      ['Scope', [['Boundary Condition', 'All Fixed Supports']]],
+      ['Definition', [['Load Data', 'Tabular Data'], ['Direction', 'Y Axis'], ['Suppressed', 'No']]]] });
+    show(M_.win.g, .2, .4);
+    M_.tree.sel('psd', .2);
+    // graph (left) and tabular data (right) over the graphics area
+    const area = G(M_.gfx);
+    mk('rect', { x: 0, y: 0, width: M_.gw, height: M_.gh, fill: '#fff' }, area);
+    T(area, 'Graph', { x: 20, y: 30, size: 18, fill: RV.uiDim, weight: 700 });
+    T(area, 'Tabular Data', { x: 600, y: 30, size: 18, fill: RV.uiDim, weight: 700 });
+    const [gx0, gy0] = M_.at.g(0, 0);
+    const pl = rvPlot(p, { x: gx0 + 90, y: gy0 + 90, w: 440, h: 380, xr: [10, 3000], yr: [.001, .1], xlog: true, ylog: true, xt: [[10, '10'], [100, '100'], [1000, '1000']], yt: [[.001, '1e-3'], [.01, '1e-2'], [.1, '1e-1']], xl: 'Frequency [Hz]', yl: '[G²/Hz]', fs: 17, ink: RV.uiDim });
+    const tb = rvTable(p, gx0 + 600, gy0 + 50, [['', 50], ['Frequency [Hz]', 180], ['G Acceleration [G²/Hz]', 210]], [['1', '', ''], ['2', '', ''], ['3', '', ''], ['4', '', ''], ['*', '', '']], { rh: 40, size: 19 });
+    const cur = rvCursor(p, 900, 700); cur.show(.3);
+    NAVT.forEach(([f, v], i) => {
+      const t0 = m('r' + (i + 1));
+      cur.move(tb.colX(1) + 30, tb.rowY(i) + 10, t0 - .4, .35); cur.click(t0);
+      tb.hi(i, t0, 1.2); tb.type(i, 1, f, t0 + .1, .3); tb.type(i, 2, v, t0 + .6, .4);
+      const d = mk('circle', { cx: pl.X(+f), cy: pl.Y(+v), r: 7, fill: '#1c64c4' }, p); put(d, { o: 0 }); show(d, t0 + .9, .2);
+      if (i) draw(pl.line([NAV[i - 1], NAV[i]], { stroke: '#1c64c4', 'stroke-width': 3 }), t0 + .9, .4);
+    });
+    const box = mk('rect', { x: pl.x - 80, y: pl.y - 40, width: pl.w + 110, height: pl.h + 110, fill: 'none', stroke: '#c2410c', 'stroke-width': 4, rx: 8 }, p);
+    put(box, { o: 0 }); tw(box, { o: 1 }, m('plot'), .3);
+    const ok = rvTag(p, '對數座標：形狀和規格一樣 ✓', pl.x + pl.w / 2, pl.y + pl.h + 100, { fill: RV.stat, size: 24 });
+    tw(ok, { o: 1 }, m('plot') + .3, .4);
+    cur.hide(m('plot'));
+  }],
+
+  ['dirs', 'X、Y、Z 三個方向', (m, D) => {
+    const p = panel(0);
+    header(p, 'X、Y、Z 三個方向怎麼做？', .1, 140, 140);
+    // left: several PSDs in one system
+    const c1 = G(p, { o: 0 });
+    mk('rect', { x: 120, y: 210, width: 620, height: 420, rx: 18, fill: '#1b2635', stroke: COL.faint, 'stroke-width': 2 }, c1);
+    T(c1, '同一個系統加 X、Y、Z 三個 PSD', { x: 430, y: 262, size: 28, anchor: 'middle', weight: 700 });
+    ['X', 'Y', 'Z'].forEach((a, i) => { const g = rvTag(c1, `PSD G Acceleration（${a} Axis）`, 430, 340 + i * 70, { fill: RV.inp, size: 24, o: 1 }); });
+    T(c1, '→ 三軸同時振動、彼此不相關', { x: 430, y: 580, size: 26, anchor: 'middle', fill: COL.task, weight: 700 });
+    show(c1, m('multi'), .5);
+    // right: one system per axis
+    const c2 = G(p, { o: 0 });
+    mk('rect', { x: 860, y: 210, width: 620, height: 420, rx: 18, fill: '#1b2635', stroke: RV.stat, 'stroke-width': 3 }, c2);
+    T(c2, '振動台一次搖一軸 → 每軸一個系統', { x: 1170, y: 262, size: 28, anchor: 'middle', weight: 700, fill: RV.stat });
+    const sys = G(c2, { x: 920, y: 300, s: .5 });
+    rvSystem(sys, 0, 140, 'A', 'modal', { o: 1, shared: true });
+    ['B', 'C', 'D'].forEach((L, i) => {
+      const b = rvSystem(sys, 380, i * 225 - 20, L, 'random', { o: 1, w: 250 });
+      path(sys, `M230 305C300 305 300 ${i * 225 - 20 + 135} 380 ${i * 225 - 20 + 135}`, { stroke: '#f08c5a', 'stroke-width': 3 });
+    });
+    ['Y', 'X', 'Z'].forEach((a, i) => T(c2, a + ' 方向', { x: 1440, y: 300 + (i * 225 - 20 + 105) * .5, size: 24, fill: COL.task, weight: 800, anchor: 'end' }));
+    show(c2, m('test'), .5);
+    const t = rvTag(p, '建議：分軸求解、分軸看結果', 1170, 700, { fill: RV.stat, size: 28 });
+    tw(t, { o: 1 }, m('sep'), .4);
+  }],
+
+  ['q1', '小測驗', () => {
+    const p = panel(0);
+    const M_ = rvMech(p, { hide: ['psd'], title: 'Details of "Analysis Settings"', split: 300, o: 1, details: [
+      ['Damping Controls', [['Constant Damping', 'Program Controlled'], ['Damping Ratio', '?']]]] });
+    put(M_.win.g, { o: .35 });
+  }, { ask: done => quiz(BAND, [{
+    id: 'c-damp', prompt: ['沒有另外設定阻尼時，預設阻尼比是多少？'],
+    build: choice([['0%'], ['1%'], ['2%'], ['5%']], 1, '對。預設 0.01；要用實際值，就把 Constant Damping 改成 Manual 再輸入。',
+      ['隨機振動需要非零阻尼，否則共振峰會無限大。', null, '2% 是本課例子自己輸入的值，不是預設。', '5% 不是預設值。']),
+  }], done) }],
+
+  ['results', '結果與 Scale Factor', (m, D) => {
+    const p = panel(0);
+    header(p, '⑤ 結果：Directional Deformation', .1, 70, 80);
+    const M_ = rvMech(p, { hide: ['geo', 'mat', 'mesh', 'pre', 'as', 'fix', 'sol', 'si', 'ic', 'ras'], rh: 26, extra: [['dd', 'Directional Deformation', 3, 'res']], title: 'Details of "Directional Deformation"', split: 300, details: [
+      ['Definition', [['Type', 'Directional Deformation'], ['Orientation', 'X Axis', 'or'], ['Reference', 'Relative to base'], ['Scale Factor', '1 Sigma', 'sf'], ['Probability', '68.269 %', 'pr']]],
+      ['Results', [['Minimum', '0. mm'], ['Maximum', D1.toFixed(3) + ' mm', 'mx']]]] });
+    show(M_.win.g, .2, .4);
+    M_.tree.sel('dd', m('dd'));
+    const br = bracketIn(M_);
+    rvContour(br, m('dd') + .6);
+    const cur = rvCursor(p, 800, 700); cur.show(.3);
+    cur.move(...M_.at.cell('or'), m('dd') - .4, .5); cur.click(m('dd') + .1);
+    M_.det.hi('or', m('dd') + .1, 1.2); M_.det.set('or', 'Y Axis', m('dd') + .2, .3);
+    const [lx, ly] = M_.at.g(M_.gw - 250, 150);
+    const lg1 = rvLegend(p, lx, ly, 'Directional Def. (Y)', 'mm · 1 Sigma', D1, { digits: 3, ink: RV.uiInk, dim: RV.uiDim });
+    show(lg1, m('dd') + .6, .4);
+    cur.move(...M_.at.cell('sf'), m('sf') - .4, .4); cur.click(m('sf'));
+    M_.det.hi('sf', m('sf'));
+    M_.det.hi('pr', m('prob'));
+    M_.det.hi('mx', m('prob'), 1.2);
+    // switch to 3 sigma
+    M_.det.set('sf', '3 Sigma', m('s3'), .3);
+    M_.det.set('pr', '99.73 %', m('s3') + .3, .3);
+    M_.det.set('mx', (3 * D1).toFixed(3) + ' mm', m('s3') + .5, .3);
+    hide(lg1, m('s3') + .3, .3);
+    const lg3 = rvLegend(p, lx, ly, 'Directional Def. (Y)', 'mm · 3 Sigma', 3 * D1, { digits: 3, ink: RV.uiInk, dim: RV.uiDim });
+    show(lg3, m('s3') + .5, .4);
+    const t = rvTag(p, '3σ = 3 × 1σ，機率 99.73%', 1040, 200, { fill: RV.stat, size: 28 });
+    tw(t, { o: 1 }, m('s3') + .6, .4);
+  }],
+
+  ['rules', '讀結果的三個重點', (m, D) => {
+    const p = panel(0);
+    header(p, '讀結果的三個重點', .1, 140, 140);
+    const card_ = (x, y, n, title, lines, col, t0) => {
+      const g = G(p, { o: 0, y: 16 });
+      mk('rect', { x, y, width: 640, height: 220, rx: 18, fill: '#1b2635', stroke: col, 'stroke-width': 3 }, g);
+      mk('circle', { cx: x + 44, cy: y + 46, r: 24, fill: col }, g);
+      T(g, n, { x: x + 44, y: y + 56, size: 28, anchor: 'middle', weight: 800, fill: COL.board });
+      T(g, title, { x: x + 84, y: y + 56, size: 30, weight: 800, fill: col });
+      lines.forEach((s, i) => T(g, s, { x: x + 40, y: y + 112 + i * 44, size: 26, fill: COL.chalk }));
+      tw(g, { o: 1, y: 0 }, t0, .5);
+    };
+    card_(120, 200, '1', '統計值', ['只有正值，沒有正負號', '各點的值不是同一時刻發生'], RV.stat, m('r1'));
+    card_(840, 200, '2', '方向結果不能相加', ['X、Y、Z 不能相加成總變形', '主應力也一樣不能這樣組合'], COL.task, m('r2'));
+    card_(120, 460, '3', '等效應力的算法不同', ['Segalman-Fulcher 統計方法', '不是一般 von Mises 直接換算'], RV.bad, m('r3'));
+    card_(840, 460, '+', '相對 vs. 絕對', ['位移：相對於底座', '速度、加速度：絕對值（含底座）'], RV.out, m('rel'));
+  }],
+
+  ['rpsd', 'Response PSD', (m, D) => {
+    const p = panel(0);
+    header(p, '⑤ 看一點的頻率反應：Response PSD', .1, 70, 80);
+    const M_ = rvMech(p, { hide: ['geo', 'mat', 'mesh', 'pre', 'as', 'fix', 'sol', 'si', 'ic', 'ras', 'rsi'], rh: 26, extra: [['dd', 'Directional Deformation', 3, 'res'], ['rp', 'Response PSD', 3, 'res']], title: 'Details of "Response PSD"', split: 300, details: [
+      ['Definition', [['Location Method', 'Geometry Selection'], ['Geometry', '1 Vertex', 'geo'], ['Orientation', 'Y Axis'], ['Reference', 'Absolute'], ['Result Type', 'Acceleration', 'rt']]],
+      ['Results', [['RMS Value', '15.3 G', 'rms'], ['RMS Percentage', '100. %']]]] });
+    show(M_.win.g, .2, .4);
+    M_.tree.sel('rp', m('probe'));
+    const [gx0, gy0] = M_.at.g(0, 0);
+    const area = G(M_.gfx, { o: 0 });
+    mk('rect', { x: 0, y: 0, width: M_.gw, height: M_.gh, fill: '#fff' }, area);
+    show(area, m('curve') - .3, .3);
+    const pl = rvPlot(p, { x: gx0 + 110, y: gy0 + 70, w: M_.gw - 200, h: M_.gh - 170, xr: [20, 2000], yr: [1e-4, 100], xlog: true, ylog: true, xt: [[20, '20'], [100, '100'], [150, '150'], [940, '940'], [2000, '2000']], yt: [[1e-3, '1e-3'], [.1, '1e-1'], [10, '1e+1']], xl: 'Frequency [Hz]', yl: 'Response PSD [G²/Hz]', fs: 17, ink: RV.uiDim, o: 0 });
+    show(pl.g, m('curve') - .3, .3);
+    const pts = pl.sample(resp, 700, 20, 1999);
+    draw(pl.line(pts, { stroke: '#1c64c4', 'stroke-width': 3 }), m('curve'), 1.2);
+    for (const f of [150, 940]) {
+      const d = mk('circle', { cx: pl.X(f), cy: pl.Y(resp(f)), r: 9, fill: 'none', stroke: '#c2410c', 'stroke-width': 3 }, p);
+      put(d, { o: 0 }); show(d, m('curve') + 1, .3);
+    }
+    rvText(p, '尖峰 = 模態頻率', pl.X(150) + 20, pl.Y(resp(150)) - 6, m('curve') + 1.2, { size: 22, fill: '#c2410c', weight: 700 });
+    const ar = pl.area(pts, '#1c64c4', 0); tw(ar, { o: .25 }, m('rms'), .5);
+    M_.det.hi('rms', m('rms') + .3);
+    const t = rvTag(p, '√(面積) = RMS = 1σ', pl.X(600), pl.Y(5), { fill: RV.stat, size: 26 });
+    tw(t, { o: 1 }, m('rms') + .4, .4);
+    rvText(p, '（示意曲線）', pl.x + pl.w, pl.y - 12, m('curve'), { size: 18, fill: RV.uiDim, anchor: 'end' });
+  }],
+
+  ['check', '合理性檢查', (m, D) => {
+    const p = panel(0);
+    header(p, '用 Miles 公式做合理性檢查', .1, 140, 140);
+    const L = G(p, { o: 0 });
+    mk('rect', { x: 140, y: 210, width: 600, height: 300, rx: 18, fill: '#1b2635', stroke: COL.task, 'stroke-width': 3 }, L);
+    T(L, '手算 Miles', { x: 440, y: 262, size: 30, anchor: 'middle', weight: 800, fill: COL.task });
+    T(L, 'fₙ = 150 Hz，Q = 25，PSD = 0.04', { x: 440, y: 330, size: 26, anchor: 'middle', font: MATH });
+    T(L, '√(π/2 × 150 × 25 × 0.04)', { x: 440, y: 395, size: 30, anchor: 'middle', font: MATH });
+    T(L, '≈ 15 g', { x: 440, y: 465, size: 46, anchor: 'middle', font: MATH, weight: 800, fill: COL.task });
+    show(L, m('hand'), .5);
+    const R_ = G(p, { o: 0 });
+    mk('rect', { x: 860, y: 210, width: 600, height: 300, rx: 18, fill: '#1b2635', stroke: RV.out, 'stroke-width': 3 }, R_);
+    T(R_, 'ANSYS（質量塊，Y，1σ）', { x: 1160, y: 262, size: 30, anchor: 'middle', weight: 800, fill: RV.out });
+    T(R_, 'Directional Acceleration', { x: 1160, y: 330, size: 26, anchor: 'middle', font: MATH });
+    T(R_, '或 Response PSD 的 RMS', { x: 1160, y: 395, size: 26, anchor: 'middle' });
+    T(R_, '≈ 15 g', { x: 1160, y: 465, size: 46, anchor: 'middle', font: MATH, weight: 800, fill: RV.out });
+    show(R_, m('cmp'), .5);
+    const eq = rvText(p, '≈', 800, 380, m('ok'), { size: 72, anchor: 'middle', weight: 800, fill: RV.stat });
+    const ok = rvTag(p, '同一個數量級 → 設定大致正確 ✓', 800, 590, { fill: RV.stat, size: 30 });
+    tw(ok, { o: 1 }, m('ok'), .4);
+    const bad = rvTag(p, '差 10 倍以上 → 回頭查：單位（g 或 mm/s²）、阻尼、Fixed Support', 800, 680, { fill: RV.bad, size: 26 });
+    tw(bad, { o: 1 }, m('far'), .4);
+  }],
+
+  ['q2', '小測驗', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'c-read', prompt: ['判斷對錯：'],
+    build: grid([
+      { parts: ['X、Y、Z 三個 Directional Deformation，可以平方相加開根號得到總變形'], ans: ['f'], why: '錯。各方向的 1σ 不是同一時刻發生，不能這樣組合。' },
+      { parts: ['Scale Factor 改成 3 Sigma，數值會變成 1σ 的 3 倍'], ans: ['t'], why: '對。機率由 68.27% 變成 99.73%。' },
+      { parts: ['隨機振動的等效應力，就是用一般的 von Mises 公式換算'], ans: ['f'], why: '錯。ANSYS 用 Segalman-Fulcher 方法計算。' },
+      { parts: ['Directional Deformation 是相對於底座的位移'], ans: ['t'], why: '對。速度、加速度則是絕對值。' },
+    ], TF, { multi: false, text: true }),
+  }], done) }],
+
+  ['wrap', '完整流程', (m) => {
+    const p = panel(0);
+    header(p, '完整流程檢查表', .1, 140, 130);
+    [['建立 Modal → Random Vibration（拖到 A6 Solution）', 'w1'], ['材料（E、ρ）、網格、Fixed Support', 'w2'], ['模態涵蓋 1.5 × 最高頻率，打開 Stress / Strain', 'w3'], ['設定阻尼（Manual），輸入 PSD 表格、方向', 'w4'], ['求解，用 Scale Factor 看 1σ / 2σ / 3σ', 'w5'], ['Response PSD + Miles 公式做合理性檢查', 'w6']]
+      .forEach(([s, k], i) => rvTakeaway(p, i + 1, s, 210 + i * 92, m(k), { size: 30 }));
+  }],
+
+  ['final1', '本章練習', () => { panel(0); }, { ask: done => quiz(SCREEN, [{
+    id: 'p-stress', prompt: ['某處 1σ 等效應力是 40 MPa，材料降伏強度 280 MPa。用 3σ 檢查，哪一個說法正確？'],
+    build: choice([['3σ = 120 MPa，小於 280 MPa，約有 2.3 倍餘裕'], ['1σ 只有 40 MPa，所以有 7 倍餘裕'], ['3σ = 360 MPa，已經超過降伏'], ['隨機振動不能拿來比降伏強度']], 0, '對。3 × 40 = 120 MPa，280 / 120 ≈ 2.3。疲勞另外要用 ANSYS 的 Fatigue Tool 做評估。',
+      [null, '用 1σ 比會低估：約有 32% 的時間超過 1σ。', '3σ 是乘 3，不是乘 9。', '可以，常用 3σ 當合理最大值和材料強度比較（保守的上限）。']),
+  }, {
+    id: 'p-rms', prompt: ['某點 Response PSD 曲線下的面積是 225 g²。這一點的加速度 RMS（1σ）是多少？'],
+    build: blanks([{ parts: ['RMS = ', { box: '15' }, ' g'], why: '√225 = 15 g。', hint: 'RMS 是面積開根號。' }]),
+  }], done, '本章練習') }],
+  ['finish', '完成', () => { panel(0); }, { ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+
+boot();
+</script>
+</body>
+</html>
